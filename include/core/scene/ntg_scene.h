@@ -161,10 +161,10 @@ ntg_scene_init_inherit(
 NTG_API extern const struct ntg_scene_vtable NTG_SCENE_VTABLE;
 
 NTG_API bool
-ntg_scene_dispatch_key_fn(ntg_scene* scene, nt_key key);
+ntg_scene_dsptch_key_fn(ntg_scene* scene, nt_key key);
 
 NTG_API bool
-ntg_scene_dispatch_mouse_fn(ntg_scene* scene, nt_mouse mouse);
+ntg_scene_dsptch_mouse_fn(ntg_scene* scene, nt_mouse mouse);
 
 NTG_API void
 ntg_scene_deinit_fn(ntg_object* _scene);

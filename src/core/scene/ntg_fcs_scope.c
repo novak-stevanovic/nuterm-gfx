@@ -19,7 +19,7 @@ bool ntg_fcs_scope_key_ignore_fn(const struct ntg_fcs_scope_ctx* ctx, nt_key key
     return false;
 }
 
-bool ntg_fcs_scope_key_dispatch_fn(
+bool ntg_fcs_scope_key_dsptch_fn(
         const struct ntg_fcs_scope_ctx* ctx,
         nt_key key)
 {
@@ -89,7 +89,7 @@ bool ntg_fcs_scope_mouse_ignore_fn(
     return false;
 }
 
-bool ntg_fcs_scope_mouse_dispatch_fn(
+bool ntg_fcs_scope_mouse_dsptch_fn(
         const struct ntg_fcs_scope_ctx* ctx,
         nt_mouse mouse,
         ntg_widget* clicked)

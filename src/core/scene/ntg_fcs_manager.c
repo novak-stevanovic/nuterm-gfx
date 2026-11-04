@@ -241,10 +241,10 @@ bool ntg_fcs_manager_feed_key(ntg_fcs_manager* fm, nt_key key)
 
     if(!ntg__fcs_scope_handle_keybind(&scope, &ctx, key))
     {
-        if(scope.dispatch_key_fn)
-            return scope.dispatch_key_fn(&ctx, key);
+        if(scope.dsptch_key_fn)
+            return scope.dsptch_key_fn(&ctx, key);
         else
-            return ntg_fcs_scope_key_dispatch_fn(&ctx, key);
+            return ntg_fcs_scope_key_dsptch_fn(&ctx, key);
     }
 
     return false;
@@ -299,10 +299,10 @@ bool ntg_fcs_manager_feed_mouse(ntg_fcs_manager* fm, nt_mouse mouse)
     if((!scope.root) || ntg_widget_is_in_tree(scope.root, hit))
     {
         ntg__fcs_scope_handle_mouse_focus(&scope, &ctx, mouse, hit);
-        if(scope.dispatch_mouse_fn)
-            return scope.dispatch_mouse_fn(&ctx, mouse, hit);
+        if(scope.dsptch_mouse_fn)
+            return scope.dsptch_mouse_fn(&ctx, mouse, hit);
         else
-            return ntg_fcs_scope_mouse_dispatch_fn(&ctx, mouse, hit);
+            return ntg_fcs_scope_mouse_dsptch_fn(&ctx, mouse, hit);
     }
     else 
     {

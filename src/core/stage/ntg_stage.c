@@ -292,11 +292,11 @@ int ntg_stage_init_inherit(
 
 const struct ntg_stage_vtable NTG_STAGE_VTABLE = {
     .base.deinit_fn = ntg_stage_deinit_fn,
-    .handle_key_fn = ntg_stage_dispatch_key_fn,
-    .handle_mouse_fn = ntg_stage_dispatch_mouse_fn
+    .handle_key_fn = ntg_stage_dsptch_key_fn,
+    .handle_mouse_fn = ntg_stage_dsptch_mouse_fn
 };
 
-bool ntg_stage_dispatch_key_fn(ntg_stage* stage, nt_key key)
+bool ntg_stage_dsptch_key_fn(ntg_stage* stage, nt_key key)
 {
     if(!stage) return false;
 
@@ -306,7 +306,7 @@ bool ntg_stage_dispatch_key_fn(ntg_stage* stage, nt_key key)
         return false;
 }
 
-bool ntg_stage_dispatch_mouse_fn(
+bool ntg_stage_dsptch_mouse_fn(
         ntg_stage* stage,
         nt_mouse mouse)
 {

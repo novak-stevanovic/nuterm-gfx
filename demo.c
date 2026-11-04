@@ -120,7 +120,7 @@ bool loop_on_event_fn(const struct nt_event* event)
 {
     if(!event) return false;
 
-    bool consumed = ntg_loop_dispatch_event_fn_default(event);
+    bool consumed = ntg_loop_dsptch_event_fn_default(event);
     if(consumed) return true;
 
     if(event->type == NT_EVENT_KEY)
@@ -148,7 +148,7 @@ bool loop_on_event_fn(const struct nt_event* event)
 }
 
 /*
-bool fs1_dispatch_key_fn(ntg_fcs_scope* scope, struct nt_key key)
+bool fs1_dsptch_key_fn(ntg_fcs_scope* scope, struct nt_key key)
 {
     if(nt_key_esc_match(key, NT_ESC_KEY_ARR_UP))
     {
@@ -183,12 +183,12 @@ bool fs1_dispatch_key_fn(ntg_fcs_scope* scope, struct nt_key key)
     return false;
 }
 
-bool fs1_dispatch_mouse_fn(
+bool fs1_dsptch_mouse_fn(
         ntg_fcs_scope* scope,
         struct nt_mouse mouse,
         ntg_widget* clicked)
 {
-    if(ntg_fcs_scope_dispatch_mouse_fn(scope, mouse, clicked))
+    if(ntg_fcs_scope_dsptch_mouse_fn(scope, mouse, clicked))
         return true;
 
     struct ntg_xy curr_scroll = (ntg_txt(&north))->ro.scroll;

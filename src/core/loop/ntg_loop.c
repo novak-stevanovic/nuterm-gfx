@@ -154,7 +154,7 @@ int ntg_loop_init(const struct ntg_loop_init_opts* opts)
     loop.on_event_fn = (
             opts_final.on_event_fn ?
             opts_final.on_event_fn :
-            ntg_loop_dispatch_event_fn_default);
+            ntg_loop_dsptch_event_fn_default);
     loop.state = NTG_LOOP_READY;
 
     loop.stage = opts_final.stage;
@@ -185,7 +185,7 @@ bool ntg_loop_is_running(void)
 /* EVENT */
 /* ------------------------------------------------------ */
 
-bool ntg_loop_dispatch_event_fn_default(const struct nt_event* event)
+bool ntg_loop_dsptch_event_fn_default(const struct nt_event* event)
 {
     if(!event) return false;
 

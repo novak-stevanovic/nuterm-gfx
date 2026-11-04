@@ -87,14 +87,14 @@ struct ntg_fcs_scope
      * and middle click to unfocus. */
     ntg_uint8_opt mouse_flags[5];
 
-    /* Optional. Default is ntg_fcs_scope_dispatch_key_fn.
+    /* Optional. Default is ntg_fcs_scope_dsptch_key_fn.
      * (if NULL caller will call default) */
-    bool (*dispatch_key_fn)(const struct ntg_fcs_scope_ctx* ctx, nt_key key);
+    bool (*dsptch_key_fn)(const struct ntg_fcs_scope_ctx* ctx, nt_key key);
 
-    /* Optional. Default is ntg_fcs_scope_dispatch_mouse_fn.
+    /* Optional. Default is ntg_fcs_scope_dsptch_mouse_fn.
      * (if NULL caller will call default) */
     /* Mouse coordinates are mapped to `clicked` space. */
-    bool (*dispatch_mouse_fn)(
+    bool (*dsptch_mouse_fn)(
             const struct ntg_fcs_scope_ctx* ctx,
             nt_mouse mouse,
             ntg_widget* clicked);
@@ -114,7 +114,7 @@ NTG_API bool
 ntg_fcs_scope_key_ignore_fn(const struct ntg_fcs_scope_ctx* ctx, nt_key key);
 
 NTG_API bool
-ntg_fcs_scope_key_dispatch_fn(const struct ntg_fcs_scope_ctx* ctx, nt_key key);
+ntg_fcs_scope_key_dsptch_fn(const struct ntg_fcs_scope_ctx* ctx, nt_key key);
 
 NTG_API bool
 ntg_fcs_scope_key_bubble_fn(const struct ntg_fcs_scope_ctx* ctx, nt_key key);
@@ -130,7 +130,7 @@ ntg_fcs_scope_mouse_ignore_fn(
         ntg_widget* clicked);
 
 NTG_API bool
-ntg_fcs_scope_mouse_dispatch_fn(
+ntg_fcs_scope_mouse_dsptch_fn(
         const struct ntg_fcs_scope_ctx* ctx,
         nt_mouse mouse,
         ntg_widget* clicked);

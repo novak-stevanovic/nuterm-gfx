@@ -83,7 +83,7 @@ ntg_loop_is_running(void);
 /* ------------------------------------------------------ */
 
 NTG_API bool
-ntg_loop_dispatch_event_fn_default(const struct nt_event* event);
+ntg_loop_dsptch_event_fn_default(const struct nt_event* event);
 
 /* ------------------------------------------------------ */
 /* START/STOP */

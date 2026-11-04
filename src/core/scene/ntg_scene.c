@@ -346,18 +346,18 @@ int ntg_scene_init_inherit(
 
 const struct ntg_scene_vtable NTG_SCENE_VTABLE = {
     .base.deinit_fn = ntg_scene_deinit_fn,
-    .handle_key_fn = ntg_scene_dispatch_key_fn,
-    .handle_mouse_fn = ntg_scene_dispatch_mouse_fn
+    .handle_key_fn = ntg_scene_dsptch_key_fn,
+    .handle_mouse_fn = ntg_scene_dsptch_mouse_fn
 };
 
-bool ntg_scene_dispatch_key_fn(ntg_scene* scene, nt_key key)
+bool ntg_scene_dsptch_key_fn(ntg_scene* scene, nt_key key)
 {
     if(!scene) return false;
 
     return ntg_fcs_manager_feed_key(scene->ro.fm, key);
 }
 
-bool ntg_scene_dispatch_mouse_fn(ntg_scene* scene, nt_mouse mouse)
+bool ntg_scene_dsptch_mouse_fn(ntg_scene* scene, nt_mouse mouse)
 {
     if(!scene) return false;
 
