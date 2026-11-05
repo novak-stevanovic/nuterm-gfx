@@ -101,10 +101,43 @@ int ntg_label_set_text(ntg_label* label, const char* text, size_t len)
 
 int ntg_label_set_text_cstr(ntg_label* label, const char* text)
 {
-    if(!label)
-        return NTG_ERR_INV_ARG;
+    if(!label) return NTG_ERR_INV_ARG;
 
     return ntg_text_wgt_set_text_cstr(ntg_txt(label), text);
+}
+
+/* ------------------------------------------------------ */
+/* SCROLL */
+/* ------------------------------------------------------ */
+
+int ntg_label_set_scroll(ntg_label* label, ntg_xy scroll)
+{
+    if(!label) return NTG_ERR_INV_ARG;
+
+    int status = ntg_text_wgt_set_scroll(ntg_txt(label), scroll);
+
+    switch(status)
+    {
+        case 0:
+            return 0;
+        default:
+            return NTG_ERR_UNEXPECTED;
+    }
+}
+
+int ntg_label_scroll(ntg_label* label, ntg_dxy scroll_diff)
+{
+    if(!label) return NTG_ERR_INV_ARG;
+
+    int status = ntg_text_wgt_scroll(ntg_txt(label), scroll_diff);
+
+    switch(status)
+    {
+        case 0:
+            return 0;
+        default:
+            return NTG_ERR_UNEXPECTED;
+    }
 }
 
 /* ========================================================================== */

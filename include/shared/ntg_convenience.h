@@ -42,6 +42,9 @@
 #define ntg_btn(btn_ptr) ((ntg_button*)(btn_ptr))
 #define ntg_btn_vtbl(btn_ptr) ((struct ntg_button_vtable*)((ntg_obj(btn_ptr))->ro.vtable))
 
+#define ntg_in(in_ptr) ((ntg_input*)(in_ptr))
+#define ntg_in_vtbl(in_ptr) ((struct ntg_input_vtable*)((ntg_obj(in_ptr))->ro.vtable))
+
 #define ntg_scn(scn_ptr) ((ntg_scene*)(scn_ptr))
 #define ntg_scn_vtbl(scn_ptr) ((struct ntg_scene_vtable*)((ntg_obj(scn_ptr))->ro.vtable))
 

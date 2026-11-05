@@ -50,6 +50,11 @@ const ntg_type NTG_TYPE_BUTTON = {
     .ro.parent = &NTG_TYPE_TEXT_WGT
 };
 
+const ntg_type NTG_TYPE_INPUT = {
+    .ro.size = sizeof(ntg_input),
+    .ro.parent = &NTG_TYPE_TEXT_WGT
+};
+
 const ntg_type NTG_TYPE_CLR_BLOCK = {
     .ro.size = sizeof(ntg_clr_block),
     .ro.parent = &NTG_TYPE_WIDGET

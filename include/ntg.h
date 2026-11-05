@@ -23,6 +23,7 @@
 #include "core/widget/ntg_text_wgt.h"
 #include "core/widget/ntg_label.h"
 #include "core/widget/ntg_button.h"
+#include "core/widget/ntg_input.h"
 #include "core/widget/ntg_clr_block.h"
 #include "core/widget/ntg_panel.h"
 #include "core/widget/ntg_box.h"
@@ -83,7 +84,7 @@ ntg_disable(void);
 
 IMPLEMENT:
 ntg_input
-ntg_list
+ntg_list (idea: runtime checks make sure that added children are of ntg_text_wgt type | problem: memory management?)
 ntg_dialogue
 ntg_popup
 

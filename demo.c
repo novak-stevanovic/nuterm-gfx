@@ -100,7 +100,7 @@ void task_change_text_2b(void* _)
     ntg_button_set_text_cstr(&flt_button, "2b");
 }
 
-bool flt_button_mouse_fn(ntg_button* button)
+bool flt_button_click_fn(ntg_button* button)
 {
     int status;
     /*
@@ -507,7 +507,7 @@ void init_flt_button()
         }
     };
 
-    status = ntg_button_init(&flt_button, &opts, flt_button_mouse_fn);
+    status = ntg_button_init(&flt_button, &opts, flt_button_click_fn);
     assert(!status);
     ntg_garbage_add_obj(garbage, &flt_button);
     ntg_obj_set_name(&flt_button, "flt_button");

@@ -104,6 +104,16 @@ ntg_button_set_text(ntg_button* button, const char* text, size_t len);
 NTG_API int
 ntg_button_set_text_cstr(ntg_button* button, const char* text);
 
+/* ------------------------------------------------------ */
+/* SCROLL */
+/* ------------------------------------------------------ */
+
+NTG_API int
+ntg_button_set_scroll(ntg_button* button, ntg_xy scroll);
+
+NTG_API int
+ntg_button_scroll(ntg_button* button, ntg_dxy scroll_diff);
+
 /* ========================================================================== */
 /* -------------------------------------------------------------------------- */
 /* PROTECTED */

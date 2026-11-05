@@ -11,8 +11,8 @@ static inline struct nt_gfx
 get_effective_gfx(const ntg_button* button)
 {
     return (ntg_widget_is_focused(ntg_wgt(button)) ?
-        button->ro.focused_gfx :
-        (button->ro.enabled ? button->ro.enabled_gfx : button->ro.disabled_gfx));
+            button->ro.focused_gfx :
+            (button->ro.enabled ? button->ro.enabled_gfx : button->ro.disabled_gfx));
 }
 
 static void update_text_gfx(ntg_button* button)
@@ -211,6 +211,40 @@ int ntg_button_set_text_cstr(ntg_button* button, const char* text)
     return ntg_text_wgt_set_text_cstr(ntg_txt(button), text);
 }
 
+/* ------------------------------------------------------ */
+/* SCROLL */
+/* ------------------------------------------------------ */
+
+int ntg_button_set_scroll(ntg_button* button, ntg_xy scroll)
+{
+    if(!button) return NTG_ERR_INV_ARG;
+
+    int status = ntg_text_wgt_set_scroll(ntg_txt(button), scroll);
+
+    switch(status)
+    {
+        case 0:
+            return 0;
+        default:
+            return NTG_ERR_UNEXPECTED;
+    }
+}
+
+int ntg_button_scroll(ntg_button* button, ntg_dxy scroll_diff)
+{
+    if(!button) return NTG_ERR_INV_ARG;
+
+    int status = ntg_text_wgt_scroll(ntg_txt(button), scroll_diff);
+
+    switch(status)
+    {
+        case 0:
+            return 0;
+        default:
+            return NTG_ERR_UNEXPECTED;
+    }
+}
+
 /* ========================================================================== */
 /* -------------------------------------------------------------------------- */
 /* PROTECTED */
@@ -280,7 +314,7 @@ int ntg_button_measure_fn(
         struct ntg_widget_measure* out_measure)
 {
     return ntg_text_wgt_measure_fn(_button, layout_dt, orient,
-                               arena, relayout, out_measure);
+            arena, relayout, out_measure);
 }
 
 int ntg_button_draw_fn(
@@ -334,4 +368,3 @@ void ntg_button_post_draw_fn(
     (void)out_drawing;
     (void)arena;
 }
-

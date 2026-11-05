@@ -33,6 +33,7 @@ NTG_API extern const ntg_type NTG_TYPE_PANEL;
 NTG_API extern const ntg_type NTG_TYPE_TEXT_WGT;
 NTG_API extern const ntg_type NTG_TYPE_LABEL;
 NTG_API extern const ntg_type NTG_TYPE_BUTTON;
+NTG_API extern const ntg_type NTG_TYPE_INPUT;
 NTG_API extern const ntg_type NTG_TYPE_CLR_BLOCK;
 NTG_API extern const ntg_type NTG_TYPE_PROG_BAR;
 

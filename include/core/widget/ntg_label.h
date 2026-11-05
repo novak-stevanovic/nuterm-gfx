@@ -74,6 +74,16 @@ ntg_label_set_text(ntg_label* label, const char* text, size_t len);
 NTG_API int
 ntg_label_set_text_cstr(ntg_label* label, const char* text);
 
+/* ------------------------------------------------------ */
+/* SCROLL */
+/* ------------------------------------------------------ */
+
+NTG_API int
+ntg_label_set_scroll(ntg_label* label, ntg_xy scroll);
+
+NTG_API int
+ntg_label_scroll(ntg_label* label, ntg_dxy scroll_diff);
+
 /* ========================================================================== */
 /* -------------------------------------------------------------------------- */
 /* PROTECTED */

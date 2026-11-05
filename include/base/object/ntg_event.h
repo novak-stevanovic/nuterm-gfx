@@ -222,16 +222,30 @@ struct ntg_event_button_txtchg_dt
 #define NTG_EVENT_BUTTON_DISABLE 112
 
 /* ------------------------------------------------------ */
+/* ntg_input */
+/* ------------------------------------------------------ */
+
+#define NTG_EVENT_INPUT_TXTCHG 120
+struct ntg_event_input_txtchg_dt
+{
+    struct ntg_str_view old_text;
+    struct ntg_str_view new_text;
+};
+
+#define NTG_EVENT_INPUT_ENABLE 121
+#define NTG_EVENT_INPUT_DISABLE 122
+
+/* ------------------------------------------------------ */
 /* ntg_box */
 /* ------------------------------------------------------ */
 
-#define NTG_EVENT_BOX_CHLDADD 121
+#define NTG_EVENT_BOX_CHLDADD 131
 struct ntg_event_box_chldadd_dt
 {
     ntg_widget* child;
 };
 
-#define NTG_EVENT_BOX_CHLDRM 122
+#define NTG_EVENT_BOX_CHLDRM 132
 struct ntg_event_box_chldrm_dt
 {
     ntg_widget* child;
@@ -241,14 +255,14 @@ struct ntg_event_box_chldrm_dt
 /* ntg_panel */
 /* ------------------------------------------------------ */
 
-#define NTG_EVENT_PANEL_CHLDADD 131
+#define NTG_EVENT_PANEL_CHLDADD 141
 struct ntg_event_panel_chldadd_dt
 {
     ntg_widget* child;
     int pos; // enum ntg_panel_pos
 };
 
-#define NTG_EVENT_PANEL_CHLDRM 132
+#define NTG_EVENT_PANEL_CHLDRM 142
 struct ntg_event_panel_chldrm_dt
 {
     ntg_widget* child;
@@ -259,7 +273,7 @@ struct ntg_event_panel_chldrm_dt
 /* ntg_clr_block */
 /* ------------------------------------------------------ */
 
-#define NTG_EVENT_CLR_BLOCK_CLRCHG 140
+#define NTG_EVENT_CLR_BLOCK_CLRCHG 150
 struct ntg_event_clr_block_clrchg_dt
 {
     nt_color old_color;
@@ -270,7 +284,7 @@ struct ntg_event_clr_block_clrchg_dt
 /* ntg_prog_bar */
 /* ------------------------------------------------------ */
 
-#define NTG_EVENT_PROG_BAR_PROGCHG 150
+#define NTG_EVENT_PROG_BAR_PROGCHG 160
 struct ntg_event_prog_bar_progchg_dt
 {
     double old_prog;

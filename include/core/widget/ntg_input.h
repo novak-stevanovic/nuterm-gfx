@@ -1,0 +1,185 @@
+#ifndef NTG_INPUT_H
+#define NTG_INPUT_H
+
+#include "shared/ntg_shared.h"
+#include "core/widget/ntg_text_wgt.h"
+
+/* Left click (or key for left click) triggers active state. */
+/* Cancel key reverts to default (unactive) state */
+/* Unfocus forces default state. */
+/* Primary scrolloff if scroll is enabled. Secondary scrolloff. */
+
+/* ========================================================================== */
+/* -------------------------------------------------------------------------- */
+/* PUBLIC */
+/* -------------------------------------------------------------------------- */
+/* ========================================================================== */
+
+/* ========================================================================== */
+/* TYPES */
+/* ========================================================================== */
+
+struct ntg_input_opts
+{
+    enum ntg_orient orient;
+
+    /* If enabled_gfx, disabled_gfx & focused_gfx are all set to NT_GFX_ZERO,
+     * `ntg_input_set_opts()` will set style to NT_STYLE_REVERSE */
+
+    /* If NTG_TEXT_BG_OVERLAY bg colors are ignored. */
+    struct nt_gfx enabled_gfx, disabled_gfx, focused_gfx;
+
+    enum ntg_text_wrap wrap;
+    enum ntg_text_line_mode line_mode;
+    enum ntg_align prim_align; // active only if NTG_TEXT_LINE_ALIGN
+    enum ntg_align sec_align;
+    enum ntg_text_bg_mode bg_mode;
+
+    size_t indent;
+};
+
+static const struct ntg_input_opts NTG_INPUT_OPTS_ZERO = {0};
+
+struct ntg_input
+{
+    ntg_text_wgt _base;
+
+    struct
+    {
+        bool enabled, active;
+
+        struct nt_gfx enabled_gfx, disabled_gfx, focused_gfx;
+
+        size_t cursor_rewind; /* cursor position; 0 for appending text */
+    } ro;
+};
+
+/* ========================================================================== */
+/* FUNCTIONS */
+/* ========================================================================== */
+
+/* ------------------------------------------------------ */
+/* INIT/DEINIT */
+/* ------------------------------------------------------ */
+
+NTG_API int
+ntg_input_init(ntg_input* input, const struct ntg_input_opts* opts);
+
+NTG_API int
+ntg_input_deinit(ntg_input* input);
+
+/* ------------------------------------------------------ */
+/* OPTS */
+/* ------------------------------------------------------ */
+
+NTG_API int
+ntg_input_get_opts(ntg_input* input, struct ntg_input_opts* out_opts);
+
+NTG_API int
+ntg_input_set_opts(ntg_input* input, const struct ntg_input_opts* opts);
+
+/* ------------------------------------------------------ */
+/* EVENT */
+/* ------------------------------------------------------ */
+
+NTG_API int
+ntg_input_enable(ntg_input* input);
+
+NTG_API int
+ntg_input_disable(ntg_input* input);
+
+/* ------------------------------------------------------ */
+/* TEXT */
+/* ------------------------------------------------------ */
+
+NTG_API struct ntg_str_view
+ntg_input_get_text(const struct ntg_input* input);
+
+NTG_API int
+ntg_input_set_text(ntg_input* input, const char* text, size_t len);
+
+NTG_API int
+ntg_input_set_text_cstr(ntg_input* input, const char* text);
+
+/* ========================================================================== */
+/* -------------------------------------------------------------------------- */
+/* PROTECTED */
+/* -------------------------------------------------------------------------- */
+/* ========================================================================== */
+
+/* ========================================================================== */
+/* TYPES */
+/* ========================================================================== */
+
+struct ntg_input_vtable
+{
+    struct ntg_text_wgt_vtable base;
+
+    void (*enable_fn)(ntg_input* input);
+    void (*disable_fn)(ntg_input* input);
+
+    void (*activate_fn)(ntg_input* input);
+    void (*deactivate_fn)(ntg_input* input);
+};
+
+/* ========================================================================== */
+/* FUNCTIONS */
+/* ========================================================================== */
+
+NTG_API int
+ntg_input_init_inherit(
+        ntg_input* input,
+        const struct ntg_input_vtable* vtable,
+        const ntg_type* type,
+        struct ntg_widget_layout_dt* layout_dt);
+
+/* ------------------------------------------------------ */
+/* IMPLEMENT */
+/* ------------------------------------------------------ */
+
+NTG_API extern const struct ntg_input_vtable NTG_INPUT_VTABLE;
+
+NTG_API int
+ntg_input_layout_prepare_fn(
+        ntg_widget* widget, 
+        struct ntg_widget_layout_dt* layout_dt,
+        sarena* arena);
+
+NTG_API int
+ntg_input_measure_fn(
+        const ntg_widget* _input,
+        struct ntg_widget_layout_dt* layout_dt,
+        enum ntg_orient orient,
+        sarena* arena,
+        uint32_t* relayout,
+        struct ntg_widget_measure* out_measure);
+
+NTG_API int
+ntg_input_draw_fn(
+        const ntg_widget* _input,
+        struct ntg_widget_layout_dt* layout_dt,
+        ntg_widget_tmp_draw* out_drawing,
+        sarena* arena);
+
+NTG_API void
+ntg_input_deinit_fn(ntg_object* _input);
+
+NTG_API bool
+ntg_input_process_key_fn(ntg_widget* _input, const struct ntg_widget_key* event);
+
+NTG_API bool
+ntg_input_process_mouse_fn(ntg_widget* _input, const struct ntg_widget_mouse* event);
+
+NTG_API void
+ntg_input_focus_fn(ntg_widget* _input);
+
+NTG_API void
+ntg_input_unfocus_fn(ntg_widget* _input);
+
+NTG_API void
+ntg_input_post_draw_fn(
+        const ntg_text_wgt* _input,
+        ntg_widget_tmp_draw* out_drawing,
+        sarena* arena);
+
+#endif // NTG_INPUT_H

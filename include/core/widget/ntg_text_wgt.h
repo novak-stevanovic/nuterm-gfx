@@ -115,6 +115,8 @@ ntg_text_wgt_set_text(ntg_text_wgt* text_wgt, const char* text, size_t len);
 NTG_API int
 ntg_text_wgt_set_text_cstr(ntg_text_wgt* text_wgt, const char* text);
 
+/* Fast append/trim text functions */
+
 NTG_API int
 ntg_text_wgt_add_text(ntg_text_wgt* text_wgt, const char* text, size_t len);
 
