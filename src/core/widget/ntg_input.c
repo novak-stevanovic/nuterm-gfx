@@ -2,8 +2,6 @@
 #include "shared/ntg_shared_internal.h"
 #include <assert.h>
 
-// TODO: code is mostly copied from ntg_button
-
 /* ========================================================================== */
 /* -------------------------------------------------------------------------- */
 /* STATIC */
@@ -13,9 +11,21 @@
 static inline struct nt_gfx
 get_effective_gfx(const ntg_input* input)
 {
-    return (ntg_widget_is_focused(ntg_wgt(input)) ?
-            input->ro.focused_gfx :
-            (input->ro.enabled ? input->ro.enabled_gfx : input->ro.disabled_gfx));
+    enum ntg_input_state state = ntg_input_get_state(input);
+
+    switch(state)
+    {
+        case NTG_INPUT_DISABLED:
+            return input->ro.disabled_gfx;
+        case NTG_INPUT_ENABLED:
+            return input->ro.enabled_gfx;
+        case NTG_INPUT_FOCUSED:
+            return input->ro.focused_gfx;
+        case NTG_INPUT_ACTIVE:
+            return input->ro.active_gfx;
+    }
+
+    return input->ro.disabled_gfx;
 }
 
 static void update_text_gfx(ntg_input* input)
@@ -32,6 +42,32 @@ static void update_text_gfx(ntg_input* input)
     };
 
     ntg_text_wgt_set_opts(ntg_txt(input), &text_opts);
+}
+
+static void activate(ntg_input* input)
+{
+    input->ro.active = true;
+
+    update_text_gfx(input);
+
+    struct ntg_input_vtable* vtable = ntg_in_vtbl(input);
+    if(vtable->activate_fn)
+        vtable->activate_fn(input);
+
+    ntg_object_event_raise(ntg_obj(input), NTG_EVENT_INPUT_ACTIVATE, NULL);
+}
+
+static void deactivate(ntg_input* input)
+{
+    input->ro.active = false;
+
+    update_text_gfx(input);
+
+    struct ntg_input_vtable* vtable = ntg_in_vtbl(input);
+    if(vtable->deactivate_fn)
+        vtable->deactivate_fn(input);
+
+    ntg_object_event_raise(ntg_obj(input), NTG_EVENT_INPUT_DEACTIVATE, NULL);
 }
 
 /* ========================================================================== */
@@ -87,6 +123,7 @@ int ntg_input_get_opts(ntg_input* input, struct ntg_input_opts* out_opts)
         .enabled_gfx = input->ro.enabled_gfx,
         .disabled_gfx = input->ro.disabled_gfx,
         .focused_gfx = input->ro.focused_gfx,
+        .active_gfx = input->ro.active_gfx,
         .wrap = ntg_txt(input)->ro.opts.wrap,
         .line_mode = ntg_txt(input)->ro.opts.line_mode,
         .prim_align = ntg_txt(input)->ro.opts.prim_align,
@@ -106,6 +143,7 @@ int ntg_input_set_opts(ntg_input* input, const struct ntg_input_opts* opts)
 
     if(nt_gfx_are_eql(opts_final.enabled_gfx, NT_GFX_ZERO) &&
         nt_gfx_are_eql(opts_final.disabled_gfx, NT_GFX_ZERO) &&
+        nt_gfx_are_eql(opts_final.active_gfx, NT_GFX_ZERO) &&
         nt_gfx_are_eql(opts_final.focused_gfx, NT_GFX_ZERO))
     {
         opts_final.focused_gfx = nt_gfx_invert_style(NT_GFX_ZERO);
@@ -114,6 +152,13 @@ int ntg_input_set_opts(ntg_input* input, const struct ntg_input_opts* opts)
     input->ro.enabled_gfx = opts_final.enabled_gfx;
     input->ro.disabled_gfx = opts_final.disabled_gfx;
     input->ro.focused_gfx = opts_final.focused_gfx;
+    input->ro.active_gfx = opts_final.active_gfx;
+    input->ro.activate_key = (nt_key_are_eql(opts_final.activate_key, NT_KEY_ZERO) ? 
+            nt_key_utf32_new(13, false) :
+            opts_final.activate_key);
+    input->ro.confirm_key = (nt_key_are_eql(opts_final.confirm_key, NT_KEY_ZERO) ? 
+            nt_key_utf32_new(27, false) :
+            opts_final.confirm_key);
 
     struct ntg_text_wgt_opts text_opts = {
         .orient = opts_final.orient,
@@ -163,6 +208,9 @@ int ntg_input_disable(ntg_input* input)
 
     if(!input->ro.enabled) return 0;
 
+    if(input->ro.active)
+        deactivate(input);
+
     ntg_widget_set_focusable(ntg_wgt(input), NTG_WIDGET_UNFCSABLE);
     ntg_widget_set_clickable(ntg_wgt(input), NTG_WIDGET_UNCLKABLE);
 
@@ -177,6 +225,18 @@ int ntg_input_disable(ntg_input* input)
     ntg_object_event_raise(ntg_obj(input), NTG_EVENT_INPUT_DISABLE, NULL);
 
     return 0;
+}
+
+enum ntg_input_state ntg_input_get_state(const ntg_input* input)
+{
+    if(input->ro.active)
+        return NTG_INPUT_ACTIVE;
+    else
+    {
+        return (ntg_widget_is_focused(ntg_wgt(input)) ?
+                NTG_INPUT_FOCUSED :
+                (input->ro.enabled ? NTG_INPUT_ENABLED : NTG_INPUT_DISABLED));
+    }
 }
 
 /* ------------------------------------------------------ */
@@ -325,28 +385,78 @@ void ntg_input_deinit_fn(ntg_object* _input)
     ntg_input_deinit(ntg_in(_input));
 }
 
-// TODO
 bool ntg_input_process_key_fn(ntg_widget* _input, const struct ntg_widget_key* event)
 {
-    assert(0);
+    if(!_input || !event) return false;
+
+    ntg_input* input = ntg_in(_input);
+    enum ntg_input_state state = ntg_input_get_state(input);
+    nt_key key = event->key;
+
+    switch(state)
+    {
+        case NTG_INPUT_DISABLED:
+            assert(0);
+        case NTG_INPUT_ENABLED:
+            assert(0);
+        case NTG_INPUT_FOCUSED:
+            if(nt_key_are_eql(key, input->ro.activate_key)) /* activate */
+            {
+                activate(input);
+                return true;
+            }
+            return false;
+        case NTG_INPUT_ACTIVE:
+            if(nt_key_are_eql(key, input->ro.confirm_key)) /* confirm */
+            {
+                deactivate(input);
+                return true;
+            }
+            if(key.type == NT_KEY_UTF32)
+            {
+                /* Printable character */
+                if((key.data.utf32.cp >= 32) && (key.data.utf32.cp < 127))
+                {
+                    uint8_t _utf8 = 0;
+                    size_t _len = 0;
+                    int status = uc_utf32_to_utf8_single(key.data.utf32.cp, 0, &_utf8, &_len);
+                    if(status) /* Error? */
+                        return false;
+
+                    ntg_text_wgt_add_text(ntg_txt(input), (const char*)&_utf8, _len);
+
+                    return true;
+                }
+                else if(key.data.utf32.cp == 127)
+                {
+                    ntg_text_wgt_rm_text(ntg_txt(input), 1); 
+                    return true;
+                }
+            }
+            return false;
+        break;
+    }
 
     return false;
 }
 
+/* Mouse will have to change cursor, for now this is all it does */
 bool ntg_input_process_mouse_fn(ntg_widget* _input, const struct ntg_widget_mouse* event)
 {
-    if(!_input) return false;
+    if(!_input || !event) return false;
 
     ntg_input* input = ntg_in(_input);
-    
-    assert(0);
+    enum ntg_input_state state = ntg_input_get_state(input);
+    nt_mouse mouse = event->mouse;
+    bool click = (mouse.type == NT_MOUSE_CLICK_LEFT) || (mouse.type == NT_MOUSE_CLICK_RIGHT);
 
-    /*
-    if(input->priv.click_fn && (event->mouse.type == NT_MOUSE_CLICK_LEFT))
-        return input->priv.click_fn(input);
+    if((state == NTG_INPUT_FOCUSED) && click)
+    {
+        activate(input);
+        return true;
+    }
     else
         return false;
-    */
 }
 
 void ntg_input_focus_fn(ntg_widget* _input)
@@ -359,6 +469,13 @@ void ntg_input_focus_fn(ntg_widget* _input)
 void ntg_input_unfocus_fn(ntg_widget* _input)
 {
     ntg_text_wgt_unfocus_fn(_input);
+
+    ntg_input* input = ntg_in(_input);
+
+    if(input->ro.active)
+    {
+        deactivate(input);
+    }
 
     update_text_gfx(ntg_in(_input));
 }

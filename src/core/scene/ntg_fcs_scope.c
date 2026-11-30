@@ -3,6 +3,17 @@
 
 /* ========================================================================== */
 /* -------------------------------------------------------------------------- */
+/* INTERNAL */
+/* -------------------------------------------------------------------------- */
+/* ========================================================================== */
+
+static bool handle_keybind(
+        const struct ntg_fcs_scope* scope,
+        const struct ntg_fcs_scope_ctx* ctx,
+        nt_key key);
+
+/* ========================================================================== */
+/* -------------------------------------------------------------------------- */
 /* PUBLIC */
 /* -------------------------------------------------------------------------- */
 /* ========================================================================== */
@@ -198,62 +209,41 @@ static const struct ntg_fcs_scope_keys KEYS_AUTO = {
 /* FUNCTIONS */
 /* ========================================================================== */
 
-bool ntg__fcs_scope_handle_keybind(
+bool ntg__fcs_scope_handle_key(
         const struct ntg_fcs_scope* scope,
         const struct ntg_fcs_scope_ctx* ctx,
         nt_key key)
 {
-    if(nt_key_are_eql(key, NT_KEY_ZERO)) return false;
-
-    struct ntg_fcs_scope_keys keys_final = KEYS_AUTO;
-    if(scope->keys.set) keys_final = scope->keys;
-
-    ntg_fcs_manager* fm = ctx->fm;
-    ntg_widget* focused = fm->ro.focused;
-
-    if(focused)
+    if(!scope || !ctx) return false;
+    
+    if(scope->prio_mode == NTG_FCS_SCOPE_KEY_PRIO_KB)
     {
-        struct ntg_widget_mouse event = {
-            .mouse = {0},
-            .target = focused,
-            .from_keybind = true
-        };
+        bool consumed = handle_keybind(scope, ctx, key);
 
-        if(nt_key_are_eql(keys_final.left_click, key))
+        if(!consumed)
         {
-            event.mouse = nt_mouse_new(NT_MOUSE_CLICK_LEFT, 0, 0);
-            return ntg_widget_feed_mouse(focused, &event);
-        }
-        else if(nt_key_are_eql(keys_final.right_click, key))
-        {
-            event.mouse = nt_mouse_new(NT_MOUSE_CLICK_RIGHT, 0, 0);
-            return ntg_widget_feed_mouse(focused, &event);
-        }
-        else if(nt_key_are_eql(keys_final.middle_click, key))
-        {
-            event.mouse = nt_mouse_new(NT_MOUSE_CLICK_MIDDLE, 0, 0);
-            return ntg_widget_feed_mouse(focused, &event);
-        }
-        else if(nt_key_are_eql(keys_final.scroll_up, key))
-        {
-            event.mouse = nt_mouse_new(NT_MOUSE_SCROLL_UP, 0, 0);
-            return ntg_widget_feed_mouse(focused, &event);
-        }
-        else if(nt_key_are_eql(keys_final.scroll_down, key))
-        {
-            event.mouse = nt_mouse_new(NT_MOUSE_SCROLL_DOWN, 0, 0);
-            return ntg_widget_feed_mouse(focused, &event);
-        }
-        else if(nt_key_are_eql(keys_final.cancel, key))
-        {
-            ntg_fcs_manager_request_focus(fm, NULL);
-            return false;
+            if(scope->dsptch_key_fn)
+                consumed = scope->dsptch_key_fn(ctx, key);
+            else
+                consumed = ntg_fcs_scope_key_dsptch_fn(ctx, key);
         }
 
-        return false;
+        return consumed;
     }
     else
-        return false;
+    {
+        bool consumed = false;
+
+        if(scope->dsptch_key_fn)
+            consumed = scope->dsptch_key_fn(ctx, key);
+        else
+            consumed = ntg_fcs_scope_key_dsptch_fn(ctx, key);
+
+        if(!consumed)
+            consumed = handle_keybind(scope, ctx, key);
+
+        return consumed;
+    }
 }
 
 static const uint8_t mouse_flags_default[5] = {
@@ -322,4 +312,68 @@ void ntg__fcs_scope_handle_mouse_focus(
                 ntg_fcs_manager_request_focus(fm, NULL);
         }
     }
+}
+
+/* ========================================================================== */
+/* -------------------------------------------------------------------------- */
+/* INTERNAL */
+/* -------------------------------------------------------------------------- */
+/* ========================================================================== */
+
+static bool handle_keybind(
+        const struct ntg_fcs_scope* scope,
+        const struct ntg_fcs_scope_ctx* ctx,
+        nt_key key)
+{
+    if(nt_key_are_eql(key, NT_KEY_ZERO)) return false;
+
+    struct ntg_fcs_scope_keys keys_final = KEYS_AUTO;
+    if(scope->keys.set) keys_final = scope->keys;
+
+    ntg_fcs_manager* fm = ctx->fm;
+    ntg_widget* focused = fm->ro.focused;
+
+    if(focused)
+    {
+        struct ntg_widget_mouse event = {
+            .mouse = {0},
+            .target = focused,
+            .from_keybind = true
+        };
+
+        if(nt_key_are_eql(keys_final.left_click, key))
+        {
+            event.mouse = nt_mouse_new(NT_MOUSE_CLICK_LEFT, 0, 0);
+            return ntg_widget_feed_mouse(focused, &event);
+        }
+        else if(nt_key_are_eql(keys_final.right_click, key))
+        {
+            event.mouse = nt_mouse_new(NT_MOUSE_CLICK_RIGHT, 0, 0);
+            return ntg_widget_feed_mouse(focused, &event);
+        }
+        else if(nt_key_are_eql(keys_final.middle_click, key))
+        {
+            event.mouse = nt_mouse_new(NT_MOUSE_CLICK_MIDDLE, 0, 0);
+            return ntg_widget_feed_mouse(focused, &event);
+        }
+        else if(nt_key_are_eql(keys_final.scroll_up, key))
+        {
+            event.mouse = nt_mouse_new(NT_MOUSE_SCROLL_UP, 0, 0);
+            return ntg_widget_feed_mouse(focused, &event);
+        }
+        else if(nt_key_are_eql(keys_final.scroll_down, key))
+        {
+            event.mouse = nt_mouse_new(NT_MOUSE_SCROLL_DOWN, 0, 0);
+            return ntg_widget_feed_mouse(focused, &event);
+        }
+        else if(nt_key_are_eql(keys_final.cancel, key))
+        {
+            ntg_fcs_manager_request_focus(fm, NULL);
+            return false;
+        }
+
+        return false;
+    }
+    else
+        return false;
 }

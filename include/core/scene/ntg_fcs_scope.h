@@ -39,7 +39,13 @@ enum ntg_fcs_scope_block_mode
     NTG_FCS_SCOPE_BLOCK_TRUE
 };
 
-/* What can each mouse button do */
+enum ntg_fcs_scope_key_prio_mode
+{
+    NTG_FCS_SCOPE_KEY_PRIO_DSPTCH = 0, /* scope dispatch -> keybind */
+    NTG_FCS_SCOPE_KEY_PRIO_KB, /* keybind -> scope dispatch */
+};
+
+/* What each mouse button can do */
 enum ntg_fcs_scope_mouse_flag
 {
     NTG_FCS_SCOPE_MOUSE_CAN_UNFCS = (1u << 1),
@@ -79,6 +85,7 @@ struct ntg_fcs_scope
     enum ntg_fcs_scope_input_mode input_mode;
     enum ntg_fcs_scope_out_click_mode out_click_mode;
     enum ntg_fcs_scope_block_mode block_mode;
+    enum ntg_fcs_scope_key_prio_mode prio_mode;
 
     /* Optional. Default binds `cancel` to ESC and `left_click` to ENTER. */
     struct ntg_fcs_scope_keys keys;
@@ -147,7 +154,7 @@ ntg_fcs_scope_mouse_bubble_fn(
 /* -------------------------------------------------------------------------- */
 /* ========================================================================== */
 
-bool ntg__fcs_scope_handle_keybind(
+bool ntg__fcs_scope_handle_key(
         const struct ntg_fcs_scope* scope,
         const struct ntg_fcs_scope_ctx* ctx,
         nt_key key);

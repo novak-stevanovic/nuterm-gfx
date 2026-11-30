@@ -10,9 +10,19 @@
 static inline struct nt_gfx
 get_effective_gfx(const ntg_button* button)
 {
-    return (ntg_widget_is_focused(ntg_wgt(button)) ?
-            button->ro.focused_gfx :
-            (button->ro.enabled ? button->ro.enabled_gfx : button->ro.disabled_gfx));
+    enum ntg_button_state state = ntg_button_get_state(button);
+
+    switch(state)
+    {
+        case NTG_BUTTON_DISABLED:
+            return button->ro.disabled_gfx;
+        case NTG_BUTTON_ENABLED:
+            return button->ro.enabled_gfx;
+        case NTG_BUTTON_FOCUSED:
+            return button->ro.focused_gfx;
+    }
+
+    return button->ro.disabled_gfx;
 }
 
 static void update_text_gfx(ntg_button* button)
@@ -187,6 +197,13 @@ int ntg_button_disable(ntg_button* button)
     ntg_object_event_raise(ntg_obj(button), NTG_EVENT_BUTTON_DISABLE, NULL);
 
     return 0;
+}
+
+enum ntg_button_state ntg_button_get_state(const ntg_button* button)
+{
+    return (ntg_widget_is_focused(ntg_wgt(button)) ?
+            NTG_BUTTON_FOCUSED :
+            (button->ro.enabled ? NTG_BUTTON_ENABLED : NTG_BUTTON_DISABLED));
 }
 
 /* ------------------------------------------------------ */

@@ -92,6 +92,7 @@ FINISH:
 add some old useful comments that were deleted
 add comments with explanations: When adding them next time: inside return values never explain NTG_ERR_UNEXPECTED, fix spacing from old removed comments
 ntg_log: useful logging
+allow custom allocator in projects
 
 TEST:
 frame times

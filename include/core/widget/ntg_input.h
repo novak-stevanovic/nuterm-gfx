@@ -9,6 +9,13 @@
 /* Unfocus forces default state. */
 /* Primary scrolloff if scroll is enabled. Secondary scrolloff. */
 
+/* TODO ROADMAP:
+1. Primitive text manipulation(no cursor: changing only at the end). viewport is always at edge.
+2. Add cursor, cursor gfx, etc. rethink default invert gfx setting
+3. Scrolloff
+4. Mouse
+*/
+
 /* ========================================================================== */
 /* -------------------------------------------------------------------------- */
 /* PUBLIC */
@@ -23,11 +30,14 @@ struct ntg_input_opts
 {
     enum ntg_orient orient;
 
+    /* Default: ENTER, ESC */
+    nt_key activate_key, confirm_key; /* confirm key deactivates input */
+
     /* If enabled_gfx, disabled_gfx & focused_gfx are all set to NT_GFX_ZERO,
      * `ntg_input_set_opts()` will set style to NT_STYLE_REVERSE */
 
     /* If NTG_TEXT_BG_OVERLAY bg colors are ignored. */
-    struct nt_gfx enabled_gfx, disabled_gfx, focused_gfx;
+    struct nt_gfx enabled_gfx, disabled_gfx, focused_gfx, active_gfx;
 
     enum ntg_text_wrap wrap;
     enum ntg_text_line_mode line_mode;
@@ -40,17 +50,27 @@ struct ntg_input_opts
 
 static const struct ntg_input_opts NTG_INPUT_OPTS_ZERO = {0};
 
+enum ntg_input_state
+{
+    NTG_INPUT_DISABLED,
+    NTG_INPUT_ENABLED,
+    NTG_INPUT_FOCUSED, /* Implies enabled */
+    NTG_INPUT_ACTIVE /* Implies enabled & focused */
+};
+
 struct ntg_input
 {
+    /* PRIVATE INHERIT */
     ntg_text_wgt _base;
 
     struct
     {
-        bool enabled, active;
+        bool enabled, active; /* If disabled, active = false */
 
-        struct nt_gfx enabled_gfx, disabled_gfx, focused_gfx;
+        nt_key activate_key, confirm_key;
 
-        size_t cursor_rewind; /* cursor position; 0 for appending text */
+        struct nt_gfx enabled_gfx, disabled_gfx,
+                      focused_gfx, active_gfx;
     } ro;
 };
 
@@ -87,6 +107,9 @@ ntg_input_enable(ntg_input* input);
 
 NTG_API int
 ntg_input_disable(ntg_input* input);
+
+NTG_API enum ntg_input_state
+ntg_input_get_state(const ntg_input* input);
 
 /* ------------------------------------------------------ */
 /* TEXT */

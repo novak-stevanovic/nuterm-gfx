@@ -56,7 +56,8 @@ ntg_border_9x flt_rounded_border, def_rounded_border;
 ntg_panel root;
 ntg_label north;
 ntg_box center, south, south_box;
-ntg_label s_label, sb_label1, sb_label2, sb_label3;
+ntg_input sb_input1;
+ntg_label s_label, sb_label2, sb_label3;
 ntg_clr_block c_cb1, c_cb2;
 ntg_stage stage;
 ntg_scene scene;
@@ -134,7 +135,7 @@ bool loop_on_event_fn(const struct nt_event* event)
         }
         if(nt_key_utf32_match(key, 'd'))
         {
-            ntg_button_disable(&flt_button);
+            ntg_input_disable(&sb_input1);
             return true;
         }
         if(nt_key_utf32_match(key, 'e'))
@@ -393,23 +394,36 @@ void init_south()
 
     ntg_widget_set_bdr_opts(ntg_wgt(&south_box), &bdr_opts);
 
-    // SOUTH BOX LABEL1
+    // SOUTH BOX INPUT1
 
-    struct ntg_label_opts sb_label1_opts = {
-        .gfx = {
-            .bg = nt_color_new_auto(250, 0, 0),
+    struct ntg_input_opts sb_input1_opts = {
+        .enabled_gfx = {
+            .bg = nt_color_new_auto(200, 0, 0),
             .fg = nt_color_new_auto(255, 255, 255)
+        },
+        .disabled_gfx = {
+            .bg = nt_color_new_auto(0, 200, 0),
+            .fg = nt_color_new_auto(255, 255, 255)
+        },
+        .focused_gfx = {
+            .bg = nt_color_new_auto(0, 0, 100),
+            .fg = nt_color_new_auto(255, 255, 255)
+        },
+        .active_gfx = {
+            .bg = nt_color_new_auto(0, 0, 200),
+            .fg = nt_color_new_auto(255, 255, 255),
+            .style = NT_STYLE_BOLD
         }
     };
-    status = ntg_label_init(&sb_label1, &sb_label1_opts);
+    status = ntg_input_init(&sb_input1, &sb_input1_opts);
     assert(!status);
-    ntg_garbage_add_obj(garbage, &sb_label1);
-    ntg_obj_set_name(&sb_label1, "sb_label1");
+    ntg_garbage_add_obj(garbage, &sb_input1);
+    ntg_obj_set_name(&sb_input1, "sb_input1");
 
-    status = ntg_label_set_text_cstr(&sb_label1, "Test1");
+    status = ntg_input_set_text_cstr(&sb_input1, "Test1");
     assert(!status);
 
-    ntg_widget_set_pad_opts(ntg_wgt(&sb_label1), &pad_opts);
+    ntg_widget_set_pad_opts(ntg_wgt(&sb_input1), &pad_opts);
 
     // SOUTH BOX LABEL2
 
@@ -446,7 +460,7 @@ void init_south()
     
     // CONNECT
 
-    status = ntg_box_add_child(&south_box, ntg_wgt(&sb_label1));
+    status = ntg_box_add_child(&south_box, ntg_wgt(&sb_input1));
     status = ntg_box_add_child(&south_box, ntg_wgt(&sb_label2));
     status = ntg_box_add_child(&south_box, ntg_wgt(&sb_label3));
 

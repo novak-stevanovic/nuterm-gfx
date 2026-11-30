@@ -34,6 +34,7 @@ static const struct ntg_label_opts NTG_LABEL_OPTS_ZERO = {0};
 
 struct ntg_label
 {
+    /* PRIVATE INHERIT */
     ntg_text_wgt _base;
 };
 

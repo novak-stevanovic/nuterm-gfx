@@ -239,15 +239,7 @@ bool ntg_fcs_manager_feed_key(ntg_fcs_manager* fm, nt_key key)
 
     /* Feed to scope */
 
-    if(!ntg__fcs_scope_handle_keybind(&scope, &ctx, key))
-    {
-        if(scope.dsptch_key_fn)
-            return scope.dsptch_key_fn(&ctx, key);
-        else
-            return ntg_fcs_scope_key_dsptch_fn(&ctx, key);
-    }
-
-    return false;
+    return ntg__fcs_scope_handle_key(&scope, &ctx, key);
 }
 
 /* ------------------------------------------------------ */

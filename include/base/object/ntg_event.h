@@ -235,6 +235,9 @@ struct ntg_event_input_txtchg_dt
 #define NTG_EVENT_INPUT_ENABLE 121
 #define NTG_EVENT_INPUT_DISABLE 122
 
+#define NTG_EVENT_INPUT_ACTIVATE 123
+#define NTG_EVENT_INPUT_DEACTIVATE 124
+
 /* ------------------------------------------------------ */
 /* ntg_box */
 /* ------------------------------------------------------ */

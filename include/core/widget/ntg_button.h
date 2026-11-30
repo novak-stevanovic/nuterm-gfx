@@ -33,10 +33,18 @@ struct ntg_button_opts
     size_t indent;
 };
 
+enum ntg_button_state
+{
+    NTG_BUTTON_DISABLED,
+    NTG_BUTTON_ENABLED,
+    NTG_BUTTON_FOCUSED /* Implies enabled */
+};
+
 static const struct ntg_button_opts NTG_BUTTON_OPTS_ZERO = {0};
 
 struct ntg_button
 {
+    /* PRIVATE INHERIT */
     ntg_text_wgt _base;
 
     struct
@@ -90,6 +98,9 @@ ntg_button_enable(ntg_button* button);
 
 NTG_API int
 ntg_button_disable(ntg_button* button);
+
+NTG_API enum ntg_button_state
+ntg_button_get_state(const ntg_button* button);
 
 /* ------------------------------------------------------ */
 /* TEXT */
