@@ -156,9 +156,6 @@ int ntg_input_set_opts(ntg_input* input, const struct ntg_input_opts* opts)
     input->ro.activate_key = (nt_key_are_eql(opts_final.activate_key, NT_KEY_ZERO) ? 
             nt_key_utf32_new(13, false) :
             opts_final.activate_key);
-    input->ro.confirm_key = (nt_key_are_eql(opts_final.confirm_key, NT_KEY_ZERO) ? 
-            nt_key_utf32_new(27, false) :
-            opts_final.confirm_key);
 
     struct ntg_text_wgt_opts text_opts = {
         .orient = opts_final.orient,
@@ -317,6 +314,9 @@ int ntg_input_init_inherit(
     if(!ntg_type_instanceof(type, &NTG_TYPE_INPUT))
         return NTG_ERR_BAD_TYPE;
 
+    if(!vtable->active_fn)
+        return NTG_ERR_BAD_VTABLE;
+
     int status = ntg_text_wgt_init_inherit(ntg_txt(input), &vtable->base, type, layout_dt);
     NTG_POST_INHERIT_CHECK_VTABLE(status);
 
@@ -345,7 +345,8 @@ const struct ntg_input_vtable NTG_INPUT_VTABLE = {
             .unfocus_fn = ntg_input_unfocus_fn
         },
         .post_draw_fn = ntg_input_post_draw_fn
-    }
+    },
+    .active_fn = ntg_input_active_fn
 };
 
 int ntg_input_layout_prepare_fn(
@@ -393,6 +394,8 @@ bool ntg_input_process_key_fn(ntg_widget* _input, const struct ntg_widget_key* e
     enum ntg_input_state state = ntg_input_get_state(input);
     nt_key key = event->key;
 
+    struct ntg_input_vtable* vtable = ntg_in_vtbl(input);
+
     switch(state)
     {
         case NTG_INPUT_DISABLED:
@@ -405,35 +408,13 @@ bool ntg_input_process_key_fn(ntg_widget* _input, const struct ntg_widget_key* e
                 activate(input);
                 return true;
             }
-            return false;
+            else
+                return false;
         case NTG_INPUT_ACTIVE:
-            if(nt_key_are_eql(key, input->ro.confirm_key)) /* confirm */
-            {
-                deactivate(input);
-                return true;
-            }
-            if(key.type == NT_KEY_UTF32)
-            {
-                /* Printable character */
-                if((key.data.utf32.cp >= 32) && (key.data.utf32.cp < 127))
-                {
-                    uint8_t _utf8 = 0;
-                    size_t _len = 0;
-                    int status = uc_utf32_to_utf8_single(key.data.utf32.cp, 0, &_utf8, &_len);
-                    if(status) /* Error? */
-                        return false;
-
-                    ntg_text_wgt_add_text(ntg_txt(input), (const char*)&_utf8, _len);
-
-                    return true;
-                }
-                else if(key.data.utf32.cp == 127)
-                {
-                    ntg_text_wgt_rm_text(ntg_txt(input), 1); 
-                    return true;
-                }
-            }
-            return false;
+            if(vtable->active_fn)
+                return vtable->active_fn(input, event->key);
+            else
+                return false;
         break;
     }
 
@@ -488,4 +469,44 @@ void ntg_input_post_draw_fn(
     (void)_input;
     (void)out_drawing;
     (void)arena;
+}
+
+
+bool ntg_input_active_fn(ntg_input* input, nt_key key)
+{
+    if(nt_key_utf32_match(key, 27))
+    {
+        deactivate(input);
+        return true;
+    }
+    if(key.type == NT_KEY_UTF32)
+    {
+        /* Printable character */
+        if((key.data.utf32.cp >= 32) && (key.data.utf32.cp < 127))
+        {
+            uint8_t _utf8 = 0;
+            size_t _len = 0;
+            int status = uc_utf32_to_utf8_single(key.data.utf32.cp, 0, &_utf8, &_len);
+            if(status) /* Error? */
+                return false;
+
+            ntg_text_wgt_add_text(ntg_txt(input), (const char*)&_utf8, _len);
+
+            return true;
+        }
+        /* Newline */
+        else if(key.data.utf32.cp == 13)
+        {
+            ntg_text_wgt_add_text(ntg_txt(input), "\n", 1);
+
+            return true;
+        }
+        else if(key.data.utf32.cp == 127)
+        {
+            ntg_text_wgt_rm_text(ntg_txt(input), 1); 
+            return true;
+        }
+    }
+
+    return false;
 }

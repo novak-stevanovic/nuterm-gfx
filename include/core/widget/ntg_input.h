@@ -12,7 +12,7 @@
 /* TODO ROADMAP:
 1. Primitive text manipulation(no cursor: changing only at the end). viewport is always at edge.
 2. Add cursor, cursor gfx, etc. rethink default invert gfx setting
-3. Scrolloff
+3. Other opts: scrolloff
 4. Mouse
 */
 
@@ -67,11 +67,16 @@ struct ntg_input
     {
         bool enabled, active; /* If disabled, active = false */
 
-        nt_key activate_key, confirm_key;
+        nt_key activate_key;
 
         struct nt_gfx enabled_gfx, disabled_gfx,
                       focused_gfx, active_gfx;
     } ro;
+
+    struct
+    {
+        bool (*active_fn)(ntg_input* input, nt_key key);
+    } priv;
 };
 
 /* ========================================================================== */
@@ -137,6 +142,15 @@ ntg_input_set_text_cstr(ntg_input* input, const char* text);
 struct ntg_input_vtable
 {
     struct ntg_text_wgt_vtable base;
+
+    /* Keys are sent to this function while the input is in active state.
+     * Can be used to create keybinds for text manipulation.
+     *
+     * Default implementation - ntg_input_active_fn():
+     * ESC: exits active state
+     * BACKSPACE: deletes last character
+     * Other printable characters: are inserted at cursor position. */
+    bool (*active_fn)(ntg_input* input, nt_key key); /* non-NULL */
 
     void (*enable_fn)(ntg_input* input);
     void (*disable_fn)(ntg_input* input);
@@ -204,5 +218,8 @@ ntg_input_post_draw_fn(
         const ntg_text_wgt* _input,
         ntg_widget_tmp_draw* out_drawing,
         sarena* arena);
+
+NTG_API bool
+ntg_input_active_fn(ntg_input* input, nt_key key);
 
 #endif // NTG_INPUT_H
