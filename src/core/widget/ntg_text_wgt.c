@@ -16,12 +16,13 @@ determine_bg_vcell(const ntg_text_wgt* text_wgt)
 {
     struct nt_gfx gfx = text_wgt->ro.opts.gfx;
     enum ntg_text_bg_mode bg_mode = text_wgt->ro.opts.bg_mode;
+
+    /* Ignore all styles except NT_STYLE_REVERSE */
     if(bg_mode == NTG_TEXT_BG_FULL)
         return ntg_vcell_new_full_bg(gfx.fg, gfx.bg, gfx.style & NT_STYLE_REVERSE);
     else
         return ntg_vcell_new_overlay_bg(gfx.fg, gfx.style & NT_STYLE_REVERSE);
 }
-
 
 /* ========================================================================== */
 /* FUNCTIONS */
@@ -154,7 +155,7 @@ int ntg_text_wgt_set_text(ntg_text_wgt* text_wgt, const char* text, size_t len)
 {
     if(!text_wgt) return NTG_ERR_INV_ARG;
     if(!text && len) return NTG_ERR_INV_ARG;
-    if(len > (NTG_SIZE_MAX * NTG_SIZE_MAX)) return NTG_ERR_NO_CAP;
+    if(len > NTG_TEXT_WGT_TEXT_MAX) return NTG_ERR_NO_CAP;
 
     if(!text || !len)
     {
@@ -230,7 +231,7 @@ int ntg_text_wgt_set_text_cstr(ntg_text_wgt* text_wgt, const char* text)
     return ntg_text_wgt_set_text(text_wgt, text, strlen(text));
 }
 
-int ntg_text_wgt_add_text(ntg_text_wgt* text_wgt, const char* text, size_t len)
+int ntg_text_wgt_insert_text(ntg_text_wgt* text_wgt, const char* text, size_t len, size_t pos)
 {
     if(!text_wgt) return NTG_ERR_INV_ARG;
     if(!text && len) return NTG_ERR_INV_ARG;
@@ -240,7 +241,9 @@ int ntg_text_wgt_add_text(ntg_text_wgt* text_wgt, const char* text, size_t len)
     struct ntg_charvec* text_vec = &text_wgt->priv.utf8_text;
     struct ntg_str_view curr_text = ntg_text_wgt_get_text(text_wgt);
 
-    if((curr_text.len + len) > (NTG_SIZE_MAX * NTG_SIZE_MAX))
+    if(pos > curr_text.len) return NTG_ERR_INV_ARG;
+
+    if((curr_text.len + len) > NTG_TEXT_WGT_TEXT_MAX)
         return NTG_ERR_NO_CAP;
 
     int status;
@@ -261,26 +264,15 @@ int ntg_text_wgt_add_text(ntg_text_wgt* text_wgt, const char* text, size_t len)
             return NTG_ERR_UNEXPECTED;
     }
 
-    size_t req_cap = curr_text.len + len + 1;
-    if(req_cap > text_vec->cap)
+    ntg_charvec_ins_many(text_vec, text, len, pos);
+    switch(status)
     {
-        status = ntg_charvec_prealloc(text_vec, req_cap - text_vec->cap);
-        switch(status)
-        {
-            case 0: break;
-            case GENC_ERR_ALLOC_FAIL:
-                return NTG_ERR_ALLOC_FAIL;
-            default:
-                return NTG_ERR_UNEXPECTED;
-        }
+        case 0: break;
+        case GENC_ERR_ALLOC_FAIL:
+            return NTG_ERR_ALLOC_FAIL;
+        default:
+            return NTG_ERR_UNEXPECTED;
     }
-
-    /* Pop \0 */
-    ntg_charvec_popb(&text_wgt->priv.utf8_text);
-
-    /* Must not fail because of preallocation */
-    ntg_charvec_pushb_many(text_vec, text, len);
-    ntg_charvec_pushb(text_vec, '\0');
 
     ntg_widget_mark_dirty(ntg_wgt(text_wgt),
     NTG_WIDGET_DIRTY_PREPARE | NTG_WIDGET_DIRTY_FULL);
@@ -289,77 +281,131 @@ int ntg_text_wgt_add_text(ntg_text_wgt* text_wgt, const char* text, size_t len)
 
 }
 
-int ntg_text_wgt_add_text_cstr(ntg_text_wgt* text_wgt, const char* text)
+int ntg_text_wgt_insert_text_cstr(ntg_text_wgt* text_wgt, const char* text, size_t pos)
 {
     if(!text_wgt || !text)
         return NTG_ERR_INV_ARG;
 
-    return ntg_text_wgt_add_text(text_wgt, text, strlen(text));
+    return ntg_text_wgt_insert_text(text_wgt, text, strlen(text), pos);
 }
 
-int ntg_text_wgt_rm_text(ntg_text_wgt* text_wgt, size_t count_utf32)
+int ntg_text_wgt_rm_text(ntg_text_wgt* text_wgt, size_t pos, size_t len_utf8)
 {
     if(!text_wgt)
         return NTG_ERR_INV_ARG;
 
-    if(count_utf32 == 0) return 0;
-
     struct ntg_charvec* text_vec = &text_wgt->priv.utf8_text;
     struct ntg_str_view curr_text = ntg_text_wgt_get_text(text_wgt);
 
-    /* Figure out how many UTF-8 units */
+    if((pos + len_utf8) > curr_text.len)
+        return NTG_ERR_OUT_OF_BOUNDS;
 
-    size_t count = 0;
-    int status;
+    if(len_utf8 == 0) return 0;
+    
+    int status = uc_utf8_to_utf32((const uint8_t*) curr_text.data + pos, len_utf8, NULL, 0, 0, NULL);
+    if(status) return NTG_ERR_BAD_UTF8;
 
-    size_t curr_count = 1;
-    while(true)
-    {
-        if(count_utf32 == 0) break;
-        if(count == curr_text.len) break; /* Remove all text */
-        if((count + curr_count) > curr_text.len) /* All text but still decoding so invalid UTF-8 */
-            return NTG_ERR_UNEXPECTED;
+    /* UTF8 representation with length `len_utf8` starting at `pos` is valid */
 
-        status = uc_utf8_to_utf32_single(
-                (const uint8_t*)((curr_text.data + curr_text.len) - count - curr_count),
-                curr_count,
-                0,
-                NULL);
-        switch(status)
-        {
-            case 0:
-                --count_utf32;
-                count += curr_count;
-                curr_count = 1;
-                break;
-            case UC_ERR_INV_SIZE:
-            case UC_ERR_OVERLONG:
-            case UC_ERR_SURROGATE:
-            case UC_ERR_INV_CP:
-            case UC_ERR_INV_SB:
-            case UC_ERR_INV_CB:
-                ++curr_count;
-                if(curr_count > 4)
-                    return NTG_ERR_UNEXPECTED;
-                break;
-            default:
-                return NTG_ERR_UNEXPECTED;
-        }
-    }
+    status = ntg_charvec_rm_at_many_shrink(text_vec, pos, len_utf8);
 
-    /* Pop \0 */
-    ntg_charvec_popb(&text_wgt->priv.utf8_text);
-
-    ntg_charvec_popb_many(&text_wgt->priv.utf8_text, count);
-
-    ntg_charvec_pushb(&text_wgt->priv.utf8_text, '\0');
-
-    ntg_charvec_shrink(&text_wgt->priv.utf8_text);
+    if(status)
+        return NTG_ERR_UNEXPECTED;
 
     ntg_widget_mark_dirty(ntg_wgt(text_wgt),
     NTG_WIDGET_DIRTY_PREPARE | NTG_WIDGET_DIRTY_FULL);
 
     return 0;
+}
+
+int ntg_text_wgt_replace_text(
+        ntg_text_wgt* text_wgt,
+        size_t rm_pos, size_t rm_len_utf8,
+        const char* text, size_t len)
+{
+    if(!text_wgt) return NTG_ERR_INV_ARG;
+    if(!text && len) return NTG_ERR_INV_ARG;
+    
+    if(len == 0)
+        text = "";
+
+    struct ntg_charvec* text_vec = &text_wgt->priv.utf8_text;
+    struct ntg_str_view curr_text = ntg_text_wgt_get_text(text_wgt);
+
+    if((rm_pos + rm_len_utf8) > curr_text.len)
+        return NTG_ERR_OUT_OF_BOUNDS;
+
+    if((curr_text.len - rm_len_utf8 + len) > NTG_TEXT_WGT_TEXT_MAX)
+        return NTG_ERR_NO_CAP;
+
+    int status;
+
+    size_t min_replace = ntg_min2_size(rm_len_utf8, len);
+
+    /* Validate replaced string */
+
+    status = uc_utf8_to_utf32((const uint8_t*) curr_text.data + rm_pos, rm_len_utf8, NULL, 0, 0, NULL);
+    if(status) return NTG_ERR_BAD_UTF8;
+
+    /* Validate replacing string */
+
+    status = uc_utf8_to_utf32((const uint8_t*) text, len, NULL, 0, 0, NULL);
+    if(status) return NTG_ERR_BAD_UTF8;
+
+    /* If adding characters, preallocate enough space. This is done because a late
+     * allocation fail can't be repaired due to chaning charvec buffer data. */
+
+    size_t diff = ntg_sub2_size(len, rm_len_utf8);
+    if(diff)
+    {
+        if(text_vec->cap < (text_vec->size + diff))
+        {
+            status = ntg_charvec_prealloc(text_vec, text_vec->cap - (text_vec->size + diff));
+            switch(status)
+            {
+                case 0:
+                    break;
+                case GENC_ERR_ALLOC_FAIL:
+                    return NTG_ERR_ALLOC_FAIL;
+                default:
+                    return NTG_ERR_UNEXPECTED;
+            }
+        }
+    }
+
+    size_t i;
+    for(i = 0; i < min_replace; i++)
+    {
+        text_vec->data[rm_pos + i] = text[i];
+    }
+
+    ntg_widget_mark_dirty(ntg_wgt(text_wgt),
+    NTG_WIDGET_DIRTY_PREPARE | NTG_WIDGET_DIRTY_FULL);
+
+    if(len == rm_len_utf8)
+        return 0;
+    else if(len > rm_len_utf8)
+    {
+        status = ntg_text_wgt_insert_text(text_wgt, text + min_replace, len - min_replace, rm_pos + min_replace);
+        switch(status)
+        {
+            case 0:
+                break;
+            case GENC_ERR_ALLOC_FAIL:
+                return NTG_ERR_UNEXPECTED; /* must not happen; already pre-allocated enough space */
+            default:
+                return NTG_ERR_UNEXPECTED;
+        }
+
+        return 0;
+    }
+    else /* len < rm_len_utf8 */
+    {
+        status = ntg_text_wgt_rm_text(text_wgt, rm_pos + min_replace, len - min_replace);
+        if(status) return NTG_ERR_UNEXPECTED;
+
+        return 0;
+    }
 }
 
 /* ------------------------------------------------------ */

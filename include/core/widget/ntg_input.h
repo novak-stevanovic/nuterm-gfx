@@ -4,11 +4,6 @@
 #include "shared/ntg_shared.h"
 #include "core/widget/ntg_text_wgt.h"
 
-/* Left click (or key for left click) triggers active state. */
-/* Cancel key reverts to default (unactive) state */
-/* Unfocus forces default state. */
-/* Primary scrolloff if scroll is enabled. Secondary scrolloff. */
-
 /* TODO ROADMAP:
 1. Primitive text manipulation(no cursor: changing only at the end). viewport is always at edge.
 2. Add cursor, cursor gfx, etc. rethink default invert gfx setting
@@ -33,11 +28,24 @@ struct ntg_input_opts
     /* Default: ENTER, ESC */
     nt_key activate_key, confirm_key; /* confirm key deactivates input */
 
-    /* If enabled_gfx, disabled_gfx & focused_gfx are all set to NT_GFX_ZERO,
-     * `ntg_input_set_opts()` will set style to NT_STYLE_REVERSE */
+    struct 
+    {
+        /* If are all set to NT_GFX_ZERO, default values are used:
+        disabled = NT_GFX_ZERO,
+        enabled = NT_GFX_ZERO,
+        focused = nt_gfx_invert_style(NT_GFX_ZERO),
+        active = nt_gfx_invert_style(NT_GFX_ZERO),
 
-    /* If NTG_TEXT_BG_OVERLAY bg colors are ignored. */
-    struct nt_gfx enabled_gfx, disabled_gfx, focused_gfx, active_gfx;
+        disabled_cursor = NT_GFX_ZERO (invisible),
+        enabled_cursor = NT_GFX_ZERO (invisible),
+        focused_cursor = nt_gfx_invert_style(NT_GFX_ZERO) (invisible),
+        active_cursor = NT_GFX_ZERO (visible) */
+
+        /* If NTG_TEXT_BG_OVERLAY bg colors are ignored. */
+        struct nt_gfx disabled, enabled, focused, active;
+
+        struct nt_gfx disabled_cursor, enabled_cursor, focused_cursor, active_cursor;
+    } gfx;
 
     enum ntg_text_wrap wrap;
     enum ntg_text_line_mode line_mode;
@@ -69,8 +77,12 @@ struct ntg_input
 
         nt_key activate_key;
 
-        struct nt_gfx enabled_gfx, disabled_gfx,
-                      focused_gfx, active_gfx;
+        struct
+        {
+            struct nt_gfx disabled, enabled, focused, active;
+
+            struct nt_gfx disabled_cursor, enabled_cursor, focused_cursor, active_cursor;
+        } gfx;
     } ro;
 
     struct
@@ -144,12 +156,7 @@ struct ntg_input_vtable
     struct ntg_text_wgt_vtable base;
 
     /* Keys are sent to this function while the input is in active state.
-     * Can be used to create keybinds for text manipulation.
-     *
-     * Default implementation - ntg_input_active_fn():
-     * ESC: exits active state
-     * BACKSPACE: deletes last character
-     * Other printable characters: are inserted at cursor position. */
+     * Can be used to create keybinds for text manipulation. */
     bool (*active_fn)(ntg_input* input, nt_key key); /* non-NULL */
 
     void (*enable_fn)(ntg_input* input);
@@ -219,6 +226,10 @@ ntg_input_post_draw_fn(
         ntg_widget_tmp_draw* out_drawing,
         sarena* arena);
 
+/* Default implementation
+ * ESC: exits active state
+ * BACKSPACE: deletes last character
+ * Other printable characters: are inserted at cursor position. */
 NTG_API bool
 ntg_input_active_fn(ntg_input* input, nt_key key);
 

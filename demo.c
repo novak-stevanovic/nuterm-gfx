@@ -128,9 +128,14 @@ bool loop_on_event_fn(const struct nt_event* event)
     {
         struct nt_key key;
         NT_EVENT_FILL_DATA((*event), &key);
-        if(nt_key_utf32_match(key, 'q'))
+        if(nt_key_utf32_match(key, 27))
         {
             ntg_loop_stop();
+            return true;
+        }
+        if(nt_key_utf32_match(key, 'f'))
+        {
+            ntg_fcs_manager_request_focus(scene.ro.fm, ntg_wgt(&sb_input1));
             return true;
         }
         if(nt_key_utf32_match(key, 'd'))
@@ -397,25 +402,27 @@ void init_south()
     // SOUTH BOX INPUT1
 
     struct ntg_input_opts sb_input1_opts = {
-        .enabled_gfx = {
-            .bg = nt_color_new_auto(200, 0, 0),
-            .fg = nt_color_new_auto(255, 255, 255)
-        },
-        .disabled_gfx = {
-            .bg = nt_color_new_auto(0, 200, 0),
-            .fg = nt_color_new_auto(255, 255, 255)
-        },
-        .focused_gfx = {
-            .bg = nt_color_new_auto(0, 0, 100),
-            .fg = nt_color_new_auto(255, 255, 255)
-        },
-        .active_gfx = {
-            .bg = nt_color_new_auto(0, 0, 200),
-            .fg = nt_color_new_auto(255, 255, 255),
-            .style = NT_STYLE_BOLD
+        .gfx = {
+            .enabled = {
+                .bg = nt_color_new_auto(200, 0, 0),
+                .fg = nt_color_new_auto(255, 255, 255)
+            },
+            .disabled = {
+                .bg = nt_color_new_auto(0, 200, 0),
+                .fg = nt_color_new_auto(255, 255, 255)
+            },
+            .focused = {
+                .bg = nt_color_new_auto(0, 0, 100),
+                .fg = nt_color_new_auto(255, 255, 255)
+            },
+            .active = {
+                .bg = nt_color_new_auto(0, 0, 200),
+                .fg = nt_color_new_auto(255, 255, 255),
+                .style = NT_STYLE_BOLD
+            }
         }
     };
-    status = ntg_input_init(&sb_input1, &sb_input1_opts);
+    status = ntg_input_init(&sb_input1, NULL);
     assert(!status);
     ntg_garbage_add_obj(garbage, &sb_input1);
     ntg_obj_set_name(&sb_input1, "sb_input1");
@@ -511,13 +518,15 @@ void init_flt_button()
     struct ntg_button_opts opts = {
         .wrap = NTG_TEXT_WRAP_WORD,
         .bg_mode = NTG_TEXT_BG_OVERLAY,
-        .focused_gfx = {
-            .fg = NT_COLOR_ZERO,
-            .bg = nt_color_new_auto(0, 255, 0),
-            .style = NT_STYLE_BOLD | NT_STYLE_REVERSE
-        },
-        .disabled_gfx = {
-            .style = NT_STYLE_STRIKETHROUGH
+        .gfx = {
+            .focused = {
+                .fg = NT_COLOR_ZERO,
+                .bg = nt_color_new_auto(0, 255, 0),
+                .style = NT_STYLE_BOLD | NT_STYLE_REVERSE
+            },
+            .disabled = {
+                .style = NT_STYLE_STRIKETHROUGH
+            }
         }
     };
 

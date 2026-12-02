@@ -8,6 +8,20 @@
 /* -------------------------------------------------------------------------- */
 /* ========================================================================== */
 
+
+// static inline struct ntg_vcell
+// determine_bg_vcell(const ntg_input* input)
+// {
+//     struct nt_gfx gfx = text_wgt->ro.opts.gfx;
+//     enum ntg_text_bg_mode bg_mode = text_wgt->ro.opts.bg_mode;
+// 
+//     /* Ignore all styles except NT_STYLE_REVERSE */
+//     if(bg_mode == NTG_TEXT_BG_FULL)
+//         return ntg_vcell_new_full_bg(gfx.fg, gfx.bg, gfx.style & NT_STYLE_REVERSE);
+//     else
+//         return ntg_vcell_new_overlay_bg(gfx.fg, gfx.style & NT_STYLE_REVERSE);
+// }
+
 static inline struct nt_gfx
 get_effective_gfx(const ntg_input* input)
 {
@@ -16,16 +30,36 @@ get_effective_gfx(const ntg_input* input)
     switch(state)
     {
         case NTG_INPUT_DISABLED:
-            return input->ro.disabled_gfx;
+            return input->ro.gfx.disabled;
         case NTG_INPUT_ENABLED:
-            return input->ro.enabled_gfx;
+            return input->ro.gfx.enabled;
         case NTG_INPUT_FOCUSED:
-            return input->ro.focused_gfx;
+            return input->ro.gfx.focused;
         case NTG_INPUT_ACTIVE:
-            return input->ro.active_gfx;
+            return input->ro.gfx.active;
     }
 
-    return input->ro.disabled_gfx;
+    return input->ro.gfx.disabled;
+}
+
+static inline struct nt_gfx
+get_effective_gfx_cursor(const ntg_input* input)
+{
+    enum ntg_input_state state = ntg_input_get_state(input);
+
+    switch(state)
+    {
+        case NTG_INPUT_DISABLED:
+            return input->ro.gfx.disabled_cursor;
+        case NTG_INPUT_ENABLED:
+            return input->ro.gfx.enabled_cursor;
+        case NTG_INPUT_FOCUSED:
+            return input->ro.gfx.focused_cursor;
+        case NTG_INPUT_ACTIVE:
+            return input->ro.gfx.active_cursor;
+    }
+
+    return input->ro.gfx.disabled_cursor;
 }
 
 static void update_text_gfx(ntg_input* input)
@@ -42,6 +76,8 @@ static void update_text_gfx(ntg_input* input)
     };
 
     ntg_text_wgt_set_opts(ntg_txt(input), &text_opts);
+
+    ntg_widget_mark_dirty((ntg_widget*)input, NTG_WIDGET_DIRTY_DRAW);
 }
 
 static void activate(ntg_input* input)
@@ -120,10 +156,14 @@ int ntg_input_get_opts(ntg_input* input, struct ntg_input_opts* out_opts)
 
     (*out_opts) = (struct ntg_input_opts) {
         .orient = ntg_txt(input)->ro.opts.orient,
-        .enabled_gfx = input->ro.enabled_gfx,
-        .disabled_gfx = input->ro.disabled_gfx,
-        .focused_gfx = input->ro.focused_gfx,
-        .active_gfx = input->ro.active_gfx,
+        .gfx.enabled = input->ro.gfx.enabled,
+        .gfx.disabled = input->ro.gfx.disabled,
+        .gfx.focused = input->ro.gfx.focused,
+        .gfx.active = input->ro.gfx.active,
+        .gfx.enabled_cursor = input->ro.gfx.enabled_cursor,
+        .gfx.disabled_cursor = input->ro.gfx.disabled_cursor,
+        .gfx.focused_cursor = input->ro.gfx.focused_cursor,
+        .gfx.active_cursor = input->ro.gfx.active_cursor,
         .wrap = ntg_txt(input)->ro.opts.wrap,
         .line_mode = ntg_txt(input)->ro.opts.line_mode,
         .prim_align = ntg_txt(input)->ro.opts.prim_align,
@@ -141,18 +181,28 @@ int ntg_input_set_opts(ntg_input* input, const struct ntg_input_opts* opts)
 
     struct ntg_input_opts opts_final = (opts ? (*opts) : NTG_INPUT_OPTS_ZERO);
 
-    if(nt_gfx_are_eql(opts_final.enabled_gfx, NT_GFX_ZERO) &&
-        nt_gfx_are_eql(opts_final.disabled_gfx, NT_GFX_ZERO) &&
-        nt_gfx_are_eql(opts_final.active_gfx, NT_GFX_ZERO) &&
-        nt_gfx_are_eql(opts_final.focused_gfx, NT_GFX_ZERO))
+    if(nt_gfx_are_eql(opts_final.gfx.enabled, NT_GFX_ZERO) &&
+        nt_gfx_are_eql(opts_final.gfx.disabled, NT_GFX_ZERO) &&
+        nt_gfx_are_eql(opts_final.gfx.active, NT_GFX_ZERO) &&
+        nt_gfx_are_eql(opts_final.gfx.focused, NT_GFX_ZERO) &&
+        nt_gfx_are_eql(opts_final.gfx.enabled_cursor, NT_GFX_ZERO) &&
+        nt_gfx_are_eql(opts_final.gfx.disabled_cursor, NT_GFX_ZERO) &&
+        nt_gfx_are_eql(opts_final.gfx.active_cursor, NT_GFX_ZERO) &&
+        nt_gfx_are_eql(opts_final.gfx.focused_cursor, NT_GFX_ZERO))
     {
-        opts_final.focused_gfx = nt_gfx_invert_style(NT_GFX_ZERO);
+        opts_final.gfx.focused = nt_gfx_invert_style(NT_GFX_ZERO);
+        opts_final.gfx.focused_cursor = nt_gfx_invert_style(NT_GFX_ZERO);
+        opts_final.gfx.active = nt_gfx_invert_style(NT_GFX_ZERO);
     }
 
-    input->ro.enabled_gfx = opts_final.enabled_gfx;
-    input->ro.disabled_gfx = opts_final.disabled_gfx;
-    input->ro.focused_gfx = opts_final.focused_gfx;
-    input->ro.active_gfx = opts_final.active_gfx;
+    input->ro.gfx.enabled = opts_final.gfx.enabled;
+    input->ro.gfx.disabled = opts_final.gfx.disabled;
+    input->ro.gfx.focused = opts_final.gfx.focused;
+    input->ro.gfx.active = opts_final.gfx.active;
+    input->ro.gfx.enabled_cursor = opts_final.gfx.enabled_cursor;
+    input->ro.gfx.disabled_cursor = opts_final.gfx.disabled_cursor;
+    input->ro.gfx.focused_cursor = opts_final.gfx.focused_cursor;
+    input->ro.gfx.active_cursor = opts_final.gfx.active_cursor;
     input->ro.activate_key = (nt_key_are_eql(opts_final.activate_key, NT_KEY_ZERO) ? 
             nt_key_utf32_new(13, false) :
             opts_final.activate_key);
@@ -461,6 +511,7 @@ void ntg_input_unfocus_fn(ntg_widget* _input)
     update_text_gfx(ntg_in(_input));
 }
 
+/* TODO: Cursor is currently drawn always at (0, 0). Floating/overlay mode is not respected. */
 void ntg_input_post_draw_fn(
         const ntg_text_wgt* _input,
         ntg_widget_tmp_draw* out_drawing,
@@ -469,8 +520,19 @@ void ntg_input_post_draw_fn(
     (void)_input;
     (void)out_drawing;
     (void)arena;
-}
 
+    ntg_input* input = ntg_in(_input);
+
+    struct nt_gfx effective_gfx_cursor = get_effective_gfx_cursor(input);
+
+    struct ntg_vcell old_cursor_cell = ntg_widget_tmp_draw_get(out_drawing, ntg_xy_new(0, 0));
+
+    struct ntg_vcell cursor_cell = ntg_vcell_new_full(
+            old_cursor_cell.data.full.cp,
+            effective_gfx_cursor);
+
+    ntg_widget_tmp_draw_set(out_drawing, cursor_cell, ntg_xy_new(0, 0));
+}
 
 bool ntg_input_active_fn(ntg_input* input, nt_key key)
 {
@@ -481,6 +543,8 @@ bool ntg_input_active_fn(ntg_input* input, nt_key key)
     }
     if(key.type == NT_KEY_UTF32)
     {
+        struct ntg_str_view curr_text = ntg_text_wgt_get_text(ntg_txt(input));
+
         /* Printable character */
         if((key.data.utf32.cp >= 32) && (key.data.utf32.cp < 127))
         {
@@ -490,20 +554,24 @@ bool ntg_input_active_fn(ntg_input* input, nt_key key)
             if(status) /* Error? */
                 return false;
 
-            ntg_text_wgt_add_text(ntg_txt(input), (const char*)&_utf8, _len);
+            ntg_text_wgt_insert_text(ntg_txt(input), (const char*)&_utf8, _len, curr_text.len);
 
             return true;
         }
         /* Newline */
         else if(key.data.utf32.cp == 13)
         {
-            ntg_text_wgt_add_text(ntg_txt(input), "\n", 1);
+            ntg_text_wgt_insert_text(ntg_txt(input), "\n", 1, curr_text.len);
 
             return true;
         }
+        /* Backspace */
         else if(key.data.utf32.cp == 127)
         {
-            ntg_text_wgt_rm_text(ntg_txt(input), 1); 
+            if(curr_text.len >= 0)
+            {
+                ntg_text_wgt_rm_text(ntg_txt(input), curr_text.len - 1, 1);
+            }
             return true;
         }
     }

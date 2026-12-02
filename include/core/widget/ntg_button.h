@@ -18,11 +18,16 @@ struct ntg_button_opts
 {
     enum ntg_orient orient;
 
-    /* If enabled_gfx, disabled_gfx & focused_gfx are all set to NT_GFX_ZERO,
-     * `ntg_button_set_opts()` will set style to NT_STYLE_REVERSE */
+    struct
+    {
+        /* If are all set to NT_GFX_ZERO, default values are used:
+        disabled = NT_GFX_ZERO,
+        enabled = NT_GFX_ZERO,
+        focused = nt_gfx_invert_style(NT_GFX_ZERO) */
 
-    /* If NTG_TEXT_BG_OVERLAY bg colors are ignored. */
-    struct nt_gfx enabled_gfx, disabled_gfx, focused_gfx;
+        /* If NTG_TEXT_BG_OVERLAY bg colors are ignored. */
+        struct nt_gfx disabled, enabled, focused;
+    } gfx;
 
     enum ntg_text_wrap wrap;
     enum ntg_text_line_mode line_mode;
@@ -50,7 +55,10 @@ struct ntg_button
     struct
     {
         bool enabled;
-        struct nt_gfx enabled_gfx, disabled_gfx, focused_gfx;
+        struct
+        {
+            struct nt_gfx enabled, disabled, focused;
+        } gfx;
     } ro;
 
     struct

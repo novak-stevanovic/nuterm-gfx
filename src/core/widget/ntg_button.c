@@ -15,14 +15,14 @@ get_effective_gfx(const ntg_button* button)
     switch(state)
     {
         case NTG_BUTTON_DISABLED:
-            return button->ro.disabled_gfx;
+            return button->ro.gfx.disabled;
         case NTG_BUTTON_ENABLED:
-            return button->ro.enabled_gfx;
+            return button->ro.gfx.enabled;
         case NTG_BUTTON_FOCUSED:
-            return button->ro.focused_gfx;
+            return button->ro.gfx.focused;
     }
 
-    return button->ro.disabled_gfx;
+    return button->ro.gfx.disabled;
 }
 
 static void update_text_gfx(ntg_button* button)
@@ -39,6 +39,8 @@ static void update_text_gfx(ntg_button* button)
     };
 
     ntg_text_wgt_set_opts(ntg_txt(button), &text_opts);
+
+    ntg_widget_mark_dirty((ntg_widget*)button, NTG_WIDGET_DIRTY_DRAW);
 }
 
 /* ========================================================================== */
@@ -95,9 +97,11 @@ int ntg_button_get_opts(ntg_button* button, struct ntg_button_opts* out_opts)
 
     (*out_opts) = (struct ntg_button_opts) {
         .orient = ntg_txt(button)->ro.opts.orient,
-        .enabled_gfx = button->ro.enabled_gfx,
-        .disabled_gfx = button->ro.disabled_gfx,
-        .focused_gfx = button->ro.focused_gfx,
+        .gfx = {
+            .disabled = button->ro.gfx.disabled,
+            .enabled = button->ro.gfx.enabled,
+            .focused = button->ro.gfx.focused,
+        },
         .wrap = ntg_txt(button)->ro.opts.wrap,
         .line_mode = ntg_txt(button)->ro.opts.line_mode,
         .prim_align = ntg_txt(button)->ro.opts.prim_align,
@@ -115,16 +119,16 @@ int ntg_button_set_opts(ntg_button* button, const struct ntg_button_opts* opts)
 
     struct ntg_button_opts opts_final = (opts ? (*opts) : NTG_BUTTON_OPTS_ZERO);
 
-    if(nt_gfx_are_eql(opts_final.enabled_gfx, NT_GFX_ZERO) &&
-        nt_gfx_are_eql(opts_final.disabled_gfx, NT_GFX_ZERO) &&
-        nt_gfx_are_eql(opts_final.focused_gfx, NT_GFX_ZERO))
+    if(nt_gfx_are_eql(opts_final.gfx.enabled, NT_GFX_ZERO) &&
+        nt_gfx_are_eql(opts_final.gfx.disabled, NT_GFX_ZERO) &&
+        nt_gfx_are_eql(opts_final.gfx.focused, NT_GFX_ZERO))
     {
-        opts_final.focused_gfx = nt_gfx_invert_style(NT_GFX_ZERO);
+        opts_final.gfx.focused = nt_gfx_invert_style(NT_GFX_ZERO);
     }
 
-    button->ro.enabled_gfx = opts_final.enabled_gfx;
-    button->ro.disabled_gfx = opts_final.disabled_gfx;
-    button->ro.focused_gfx = opts_final.focused_gfx;
+    button->ro.gfx.enabled = opts_final.gfx.enabled;
+    button->ro.gfx.disabled = opts_final.gfx.disabled;
+    button->ro.gfx.focused = opts_final.gfx.focused;
 
     struct ntg_text_wgt_opts text_opts = {
         .orient = opts_final.orient,

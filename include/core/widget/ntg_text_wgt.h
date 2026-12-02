@@ -7,6 +7,8 @@
 #include "nt_gfx.h"
 #include "shared/ntg_str.h"
 
+#define NTG_TEXT_WGT_TEXT_MAX (NTG_SIZE_MAX * NTG_SIZE_MAX)
+
 /* ========================================================================== */
 /* -------------------------------------------------------------------------- */
 /* PROTECTED */
@@ -76,8 +78,10 @@ struct ntg_text_wgt
 
     struct
     {
+        /* Source of truth */
         struct ntg_charvec utf8_text;
         
+        /* Lazy layout cache, synced in layout prepare phase. */
         struct ntg_str32 utf32_text;
         size_t utf32_row_count;
         struct ntg_str32_view* utf32_rows;
@@ -115,16 +119,22 @@ ntg_text_wgt_set_text(ntg_text_wgt* text_wgt, const char* text, size_t len);
 NTG_API int
 ntg_text_wgt_set_text_cstr(ntg_text_wgt* text_wgt, const char* text);
 
-/* Fast append/trim text functions */
+/* Fast append/trim text f */
 
 NTG_API int
-ntg_text_wgt_add_text(ntg_text_wgt* text_wgt, const char* text, size_t len);
+ntg_text_wgt_insert_text(ntg_text_wgt* text_wgt, const char* text, size_t len, size_t pos);
 
 NTG_API int
-ntg_text_wgt_add_text_cstr(ntg_text_wgt* text_wgt, const char* text);
+ntg_text_wgt_insert_text_cstr(ntg_text_wgt* text_wgt, const char* text, size_t pos);
 
 NTG_API int
-ntg_text_wgt_rm_text(ntg_text_wgt* text_wgt, size_t count_utf32);
+ntg_text_wgt_rm_text(ntg_text_wgt* text_wgt, size_t pos, size_t len_utf8);
+
+NTG_API int
+ntg_text_wgt_replace_text(
+        ntg_text_wgt* text_wgt,
+        size_t rm_pos, size_t rm_len_utf8,
+        const char* text, size_t len);
 
 /* ------------------------------------------------------ */
 /* SCROLL */
