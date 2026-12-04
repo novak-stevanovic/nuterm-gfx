@@ -324,10 +324,11 @@ void init_north()
     struct nt_gfx label_gfx = {
         .fg = nt_color_new_auto(255, 255, 255),
         .bg = nt_color_new_auto(143, 0, 255),
-        .style = NT_STYLE_STRIKETHROUGH
+        .style = 0
     }; 
     struct ntg_label_opts north_label_opts = {
-        .line_mode = NTG_TEXT_LINE_JUSTIFY,
+        .wrap = NTG_TEXT_WRAP_WORD,
+        .line_mode = NTG_TEXT_LINE_ALIGN,
         .gfx = label_gfx,
         .indent = 2
     };

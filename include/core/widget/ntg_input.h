@@ -41,7 +41,6 @@ struct ntg_input_opts
         focused_cursor = nt_gfx_invert_style(NT_GFX_ZERO) (invisible),
         active_cursor = NT_GFX_ZERO (visible) */
 
-        /* If NTG_TEXT_BG_OVERLAY bg colors are ignored. */
         struct nt_gfx disabled, enabled, focused, active;
 
         struct nt_gfx disabled_cursor, enabled_cursor, focused_cursor, active_cursor;

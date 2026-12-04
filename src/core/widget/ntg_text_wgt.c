@@ -34,6 +34,7 @@ static int get_wrows_wrap(
 static int get_wrows_wwrap(
         struct ntg_str32_view row,
         size_t for_size,
+        size_t first_row_indent,
         struct ntg_str32_view** out_rows,
         sarena* arena,
         size_t* out_count);
@@ -701,7 +702,7 @@ int ntg_text_wgt_draw_fn(
                         &_it_wrows, arena, &_it_wrows_count);
                 break;
             case NTG_TEXT_WRAP_WORD:
-                _status = get_wrows_wwrap(rows[i], full_size_adj.ro.x,
+                _status = get_wrows_wwrap(rows[i], full_size_adj.ro.x, indent,
                         &_it_wrows, arena, &_it_wrows_count);
                 break;
             default:
@@ -1009,7 +1010,9 @@ static int measure_wwrap_fn(
     size_t it_row_wrow_count;
     for(i = 0; i < row_count; i++)
     {
-        int status = get_wrows_wwrap(rows[i], for_size, &it_row_wrows,
+        int status = get_wrows_wwrap(
+                rows[i], for_size,
+                indent, &it_row_wrows,
                 arena, &it_row_wrow_count);
         if(status != 0)
             return status;
@@ -1100,6 +1103,7 @@ static int get_wrows_wrap(
 static int get_wrows_wwrap(
         const struct ntg_str32_view row,
         size_t for_size,
+        size_t first_row_indent,
         struct ntg_str32_view** out_wrows,
         sarena* arena,
         size_t* out_count)
@@ -1128,7 +1132,7 @@ static int get_wrows_wwrap(
         return NTG_ERR_ALLOC_FAIL;
 
     struct ntg_str32_view it_word;
-    size_t it_row_len = 0;
+    size_t it_row_len = first_row_indent;
     size_t it_row_word_count = 0;
     size_t wrow_counter = 0;
     struct ntg_str32_view it_row_start_word = words[0];
@@ -1139,6 +1143,7 @@ static int get_wrows_wwrap(
     {
         effective_space = (it_row_word_count == 0) ? 0 : 1;
         it_word = words[i];
+
         if((it_row_len + it_word.len + effective_space) <= for_size)
         {
             it_row_len += effective_space + it_word.len;

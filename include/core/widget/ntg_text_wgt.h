@@ -38,7 +38,6 @@ struct ntg_text_wgt_opts
 {
     enum ntg_orient orient;
 
-    /* If NTG_TEXT_BG_OVERLAY bg color is ignored. */
     struct nt_gfx gfx;
 
     enum ntg_text_wrap wrap;

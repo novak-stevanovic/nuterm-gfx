@@ -25,7 +25,6 @@ struct ntg_button_opts
         enabled = NT_GFX_ZERO,
         focused = nt_gfx_invert_style(NT_GFX_ZERO) */
 
-        /* If NTG_TEXT_BG_OVERLAY bg colors are ignored. */
         struct nt_gfx disabled, enabled, focused;
     } gfx;
 
