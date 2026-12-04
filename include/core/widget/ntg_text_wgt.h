@@ -32,12 +32,6 @@ enum ntg_text_line_mode
     NTG_TEXT_LINE_JUSTIFY
 };
 
-enum ntg_text_bg_mode
-{
-    NTG_TEXT_BG_FULL = 0,
-    NTG_TEXT_BG_OVERLAY
-};
-
 /* ------------------------------------------------------ */
 
 struct ntg_text_wgt_opts
@@ -51,7 +45,6 @@ struct ntg_text_wgt_opts
     enum ntg_text_line_mode line_mode;
     enum ntg_align prim_align; // active only if NTG_TEXT_LINE_ALIGN
     enum ntg_align sec_align;
-    enum ntg_text_bg_mode bg_mode;
 
     size_t indent;
 };

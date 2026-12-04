@@ -29,7 +29,7 @@ int ntg_widget_draw_deinit(ntg_widget_draw* drawing)
 {
     if(!drawing) return NTG_ERR_INV_ARG;
 
-    ntg_vcell_vec_deinit(&drawing->priv.vcell_vec);
+    ntg_cell_vec_deinit(&drawing->priv.cell_vec);
 
     (*drawing) = (ntg_widget_draw) {0};
 
@@ -52,7 +52,7 @@ int ntg_widget_draw_set_size(ntg_widget_draw* drawing, ntg_xy size)
 
     size_t new_size_prod = size.ro.x * size.ro.y; 
     size_t curr_size_prod = drawing->ro.size.ro.x * drawing->ro.size.ro.y;
-    struct ntg_vcell_vec* vcell_vec = &(drawing->priv.vcell_vec);
+    struct ntg_cell_vec* cell_vec = &(drawing->priv.cell_vec);
 
     size_t i;
 
@@ -62,24 +62,24 @@ int ntg_widget_draw_set_size(ntg_widget_draw* drawing, ntg_xy size)
 
         for(i = 0; i < diff; i++)
         {
-            status = ntg_vcell_vec_pushb(vcell_vec, NTG_VCELL_ZERO);
+            status = ntg_cell_vec_pushb(cell_vec, NTG_CELL_ZERO);
             if(status)
             {
-                ntg_vcell_vec_popb_many(vcell_vec, i);
+                ntg_cell_vec_popb_many(cell_vec, i);
                 return NTG_ERR_ALLOC_FAIL;
             }
         }
 
-        memset(vcell_vec->data, 0, curr_size_prod * sizeof(struct ntg_vcell));
+        memset(cell_vec->data, 0, curr_size_prod * sizeof(struct ntg_cell));
     }
     else
     {
         size_t diff = curr_size_prod - new_size_prod;
 
-        ntg_vcell_vec_popb_many_shrink(vcell_vec, diff);
+        ntg_cell_vec_popb_many_shrink(cell_vec, diff);
 
         if(new_size_prod)
-            memset(vcell_vec->data, 0, new_size_prod * sizeof(struct ntg_vcell));
+            memset(cell_vec->data, 0, new_size_prod * sizeof(struct ntg_cell));
     }
 
     drawing->ro.size = size;
@@ -112,7 +112,7 @@ int ntg_widget_draw_place(
 
     size_t i, j;
     ntg_xy it_dest_pos, it_src_pos;
-    struct ntg_vcell it_src_cell;
+    struct ntg_cell it_src_cell;
     for(i = 0; i < src_size.ro.y; i++)
     {
         for(j = 0; j < src_size.ro.x; j++)
@@ -154,7 +154,7 @@ int ntg_widget_draw_place_(
 
     size_t i, j;
     ntg_xy it_dest_pos, it_src_pos;
-    struct ntg_vcell it_src_cell;
+    struct ntg_cell it_src_cell;
     struct ntg_cell it_base_cell;
     struct ntg_cell it_overwritten;
     for(i = 0; i < src_size.ro.y; i++)
@@ -166,7 +166,7 @@ int ntg_widget_draw_place_(
 
             it_src_cell = ntg_widget_draw_get(src_drawing, it_src_pos);
             it_base_cell = ntg_stage_draw_get(dest_drawing, it_dest_pos);
-            it_overwritten = ntg_vcell_overwrite(it_src_cell, it_base_cell);
+            it_overwritten = ntg_cell_overwrite(it_base_cell, it_src_cell);
             ntg_stage_draw_set(dest_drawing, it_overwritten, it_dest_pos);
         }
     }

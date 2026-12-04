@@ -125,7 +125,7 @@ int ntg_panel_set_opts(
     struct ntg_panel_opts opts_final =
             (opts ? (*opts) : NTG_PANEL_OPTS_ZERO);
 
-    if(ntg_vcell_are_eql(panel->ro.opts.bg, opts_final.bg))
+    if(ntg_cell_are_eql(panel->ro.opts.bg, opts_final.bg))
         return 0;
 
     panel->ro.opts = opts_final;

@@ -166,7 +166,7 @@ struct ntg_widget
         struct ntg_widget_layout_dt* layout_dt;
 
         ntg_scene* scene;
-        struct ntg_vcell base_bg;
+        struct ntg_cell base_bg;
 
         bool skip_hborder, skip_hpadding;
         bool special_repeat;
@@ -508,7 +508,7 @@ ntg_widget_attach(ntg_widget* parent, ntg_widget* child);
 /* ------------------------------------------------------ */
 
 NTG_API int
-ntg_widget_set_base_bg(ntg_widget* widget, struct ntg_vcell base_bg);
+ntg_widget_set_base_bg(ntg_widget* widget, struct ntg_cell base_bg);
 
 NTG_API int
 ntg_widget_set_focusable(ntg_widget* widget, enum ntg_widget_fcs_mode mode);

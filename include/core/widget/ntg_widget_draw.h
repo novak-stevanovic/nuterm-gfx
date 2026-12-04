@@ -16,13 +16,11 @@
 /* TYPES */
 /* ========================================================================== */
 
-GENC_VECTOR_INLINE(ntg_vcell_vec, struct ntg_vcell, 1.5)
-
 struct ntg_widget_draw
 {
     struct
     {
-        struct ntg_vcell_vec vcell_vec;
+        struct ntg_cell_vec cell_vec;
     } priv;
     struct
     {
@@ -63,28 +61,28 @@ ntg_widget_draw_place_(
 /* CELLS */
 /* ------------------------------------------------------ */
 
-static inline struct ntg_vcell
+static inline struct ntg_cell
 ntg_widget_draw_get(const ntg_widget_draw* drawing, ntg_xy pos)
 {
-    if(!drawing) return NTG_VCELL_ZERO;
+    if(!drawing) return NTG_CELL_ZERO;
 
     ntg_xy size = drawing->ro.size;
 
     if((pos.ro.x < size.ro.x) && (pos.ro.y < size.ro.y))
-        return drawing->priv.vcell_vec.data[pos.ro.y * size.ro.x + pos.ro.x];
+        return drawing->priv.cell_vec.data[pos.ro.y * size.ro.x + pos.ro.x];
     else
-        return NTG_VCELL_ZERO;
+        return NTG_CELL_ZERO;
 }
 
 static inline void
-ntg_widget_draw_set(ntg_widget_draw* drawing, struct ntg_vcell cell, ntg_xy pos)
+ntg_widget_draw_set(ntg_widget_draw* drawing, struct ntg_cell cell, ntg_xy pos)
 {
     if(!drawing) return;
 
     ntg_xy size = drawing->ro.size;
 
     if((pos.ro.x < size.ro.x) && (pos.ro.y < size.ro.y))
-        drawing->priv.vcell_vec.data[pos.ro.y * size.ro.x + pos.ro.x] = cell;
+        drawing->priv.cell_vec.data[pos.ro.y * size.ro.x + pos.ro.x] = cell;
 }
 
 #endif // NTG_WIDGET_DRAW_H

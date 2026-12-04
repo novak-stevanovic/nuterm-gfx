@@ -33,7 +33,6 @@ struct ntg_button_opts
     enum ntg_text_line_mode line_mode;
     enum ntg_align prim_align; // active only if NTG_TEXT_LINE_ALIGN
     enum ntg_align sec_align;
-    enum ntg_text_bg_mode bg_mode;
 
     size_t indent;
 };

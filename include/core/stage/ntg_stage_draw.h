@@ -16,8 +16,6 @@
 /* TYPES */
 /* ========================================================================== */
 
-GENC_VECTOR_INLINE(ntg_cell_vec, struct ntg_cell, 1.5)
-
 struct ntg_stage_draw
 {
     struct

@@ -11,19 +11,6 @@
 /* -------------------------------------------------------------------------- */
 /* ========================================================================== */
 
-static inline struct ntg_vcell
-determine_bg_vcell(const ntg_text_wgt* text_wgt)
-{
-    struct nt_gfx gfx = text_wgt->ro.opts.gfx;
-    enum ntg_text_bg_mode bg_mode = text_wgt->ro.opts.bg_mode;
-
-    /* Ignore all styles except NT_STYLE_REVERSE */
-    if(bg_mode == NTG_TEXT_BG_FULL)
-        return ntg_vcell_new_full_bg(gfx.fg, gfx.bg, gfx.style & NT_STYLE_REVERSE);
-    else
-        return ntg_vcell_new_overlay_bg(gfx.fg, gfx.style & NT_STYLE_REVERSE);
-}
-
 /* ========================================================================== */
 /* FUNCTIONS */
 /* ========================================================================== */
@@ -118,8 +105,7 @@ int ntg_text_wgt_set_opts(ntg_text_wgt* text_wgt, const struct ntg_text_wgt_opts
 
     if(!nt_gfx_are_eql(text_wgt->ro.opts.gfx, opts_final.gfx) ||
        (text_wgt->ro.opts.prim_align != opts_final.prim_align) ||
-       (text_wgt->ro.opts.sec_align != opts_final.sec_align) ||
-       (text_wgt->ro.opts.bg_mode != opts_final.bg_mode))
+       (text_wgt->ro.opts.sec_align != opts_final.sec_align))
     {
         dirty |= NTG_WIDGET_DIRTY_DRAW;
     }
@@ -647,7 +633,6 @@ int ntg_text_wgt_draw_fn(
     size_t indent = text_wgt->ro.opts.indent;
     enum ntg_text_line_mode line_mode = text_wgt->ro.opts.line_mode;
     enum ntg_align prim_align = text_wgt->ro.opts.prim_align;
-    enum ntg_text_bg_mode bg_mode = text_wgt->ro.opts.bg_mode;
     struct nt_gfx gfx = text_wgt->ro.opts.gfx;
 
     /* Determine full size */
@@ -797,7 +782,7 @@ int ntg_text_wgt_draw_fn(
 
     ntg_xy src_xy;
     ntg_xy dst_xy;
-    struct ntg_vcell it_cell;
+    struct ntg_cell it_cell;
     uint32_t it_cont;
 
     for(i = 0; i < cont_size.ro.y; i++)
@@ -810,20 +795,17 @@ int ntg_text_wgt_draw_fn(
             {
                 it_cont = full_buff[full_size_adj.ro.x * src_xy.ro.y + src_xy.ro.x];
 
-                /* Determine vcell based on content, gfx, bg mode */
+                /* Determine cell based on content, gfx, bg mode */
 
                 if(it_cont != 0)
                 {
-                    if(bg_mode == NTG_TEXT_BG_FULL)
-                        it_cell = ntg_vcell_new_full(it_cont, gfx);
-                    else
-                        it_cell = ntg_vcell_new_overlay(it_cont, gfx.fg, gfx.style);
+                    it_cell = ntg_cell_new_full(it_cont, gfx);
                 }
                 else
-                    it_cell = determine_bg_vcell(text_wgt);
+                    it_cell = ntg_cell_new_bg_gfx(gfx);
             }
             else /* Viewport bigger than content area */
-                it_cell = determine_bg_vcell(text_wgt);
+                it_cell = ntg_cell_new_bg_gfx(gfx);
 
             dst_xy = (orient == NTG_ORIENT_H) ? ntg_xy_new(j, i) : ntg_xy_new(i, j);
 
@@ -1259,5 +1241,5 @@ static void update_widget_bg(ntg_text_wgt* text_wgt)
 {
     if(!text_wgt) return;
 
-    ntg_widget_set_base_bg(ntg_wgt(text_wgt), determine_bg_vcell(text_wgt));
+    ntg_widget_set_base_bg(ntg_wgt(text_wgt), ntg_cell_new_bg_gfx(text_wgt->ro.opts.gfx));
 }

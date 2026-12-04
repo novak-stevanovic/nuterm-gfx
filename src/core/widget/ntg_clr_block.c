@@ -164,7 +164,7 @@ int ntg_clr_block_draw_fn(
         {
             ntg_widget_tmp_draw_set(
                     out_drawing,
-                    ntg_vcell_new_full(0, gfx),
+                    ntg_cell_new_full(0, gfx),
                     ntg_xy_new(j, i));
         }
     }

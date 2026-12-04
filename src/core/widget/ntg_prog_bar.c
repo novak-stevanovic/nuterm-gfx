@@ -48,9 +48,9 @@ int ntg_prog_bar_deinit(ntg_prog_bar* prog_bar)
 static inline bool
 styles_are_eql(struct ntg_prog_bar_style style1, struct ntg_prog_bar_style style2)
 {
-    return ntg_vcell_are_eql(style1.complete, style2.complete) &&
-           ntg_vcell_are_eql(style1.uncomplete, style2.uncomplete) &&
-           ntg_vcell_are_eql(style1.threshold, style2.threshold);
+    return ntg_cell_are_eql(style1.complete, style2.complete) &&
+           ntg_cell_are_eql(style1.uncomplete, style2.uncomplete) &&
+           ntg_cell_are_eql(style1.threshold, style2.threshold);
 }
 
 int ntg_prog_bar_set_opts(ntg_prog_bar* prog_bar, const struct ntg_prog_bar_opts* opts)
@@ -67,9 +67,9 @@ int ntg_prog_bar_set_opts(ntg_prog_bar* prog_bar, const struct ntg_prog_bar_opts
     if(styles_are_eql(opts_final.style, NTG_PROG_BAR_STYLE_ZERO))
     {
         opts_final.style = (struct ntg_prog_bar_style) {
-            .complete = ntg_vcell_new_full(0, complete_gfx),
-            .uncomplete = ntg_vcell_new_full(0, uncomplete_gfx),
-            .threshold = ntg_vcell_new_full(0, threshold_gfx)
+            .complete = ntg_cell_new_full(0, complete_gfx),
+            .uncomplete = ntg_cell_new_full(0, uncomplete_gfx),
+            .threshold = ntg_cell_new_full(0, threshold_gfx)
         };
     }
 
@@ -216,7 +216,7 @@ int ntg_prog_bar_draw_fn(
     size_t complete_count = round(size_prim * prog_bar->ro.prog);
 
     size_t i, j;
-    struct ntg_vcell it_cell;
+    struct ntg_cell it_cell;
     for(i = 0; i < size_prim; i++)
     { 
         for(j = 0; j < size_sec; j++)

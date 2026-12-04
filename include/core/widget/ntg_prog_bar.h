@@ -16,7 +16,7 @@
 
 struct ntg_prog_bar_style
 {
-    struct ntg_vcell complete, uncomplete, threshold;
+    struct ntg_cell complete, uncomplete, threshold;
 };
 
 static const struct ntg_prog_bar_style NTG_PROG_BAR_STYLE_ZERO = {0};

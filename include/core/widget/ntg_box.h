@@ -21,7 +21,7 @@ struct ntg_box_opts
     enum ntg_align sec_align;
     size_t spacing;
 
-    struct ntg_vcell bg;
+    struct ntg_cell bg;
 };
 
 static const struct ntg_box_opts NTG_BOX_OPTS_ZERO = {0};

@@ -75,7 +75,7 @@ int ntg_box_set_opts(ntg_box* box, const struct ntg_box_opts* opts)
        (box->ro.opts.prim_align == opts_final.prim_align) &&
        (box->ro.opts.sec_align == opts_final.sec_align) &&
        (box->ro.opts.spacing == opts_final.spacing) &&
-       ntg_vcell_are_eql(box->ro.opts.bg, opts_final.bg))
+       ntg_cell_are_eql(box->ro.opts.bg, opts_final.bg))
     {
         return 0;
     }

@@ -54,7 +54,7 @@ static int pos_map_init(
 static int tmp_draw_init(
         struct ntg_widget_tmp_draw* drawing,
         ntg_xy size,
-        struct ntg_vcell base_bg,
+        struct ntg_cell base_bg,
         sarena* arena);
 
 /* ------------------------------------------------------ */
@@ -1060,7 +1060,7 @@ int ntg_widget_attach(ntg_widget* parent, ntg_widget* child)
 
 /* ------------------------------------------------------ */
 
-int ntg_widget_set_base_bg(ntg_widget* widget, struct ntg_vcell base_bg)
+int ntg_widget_set_base_bg(ntg_widget* widget, struct ntg_cell base_bg)
 {
     if(!widget) return NTG_ERR_INV_ARG;
 
@@ -2098,7 +2098,7 @@ static int pos_map_init(
 static int tmp_draw_init(
         struct ntg_widget_tmp_draw* drawing,
         ntg_xy size,
-        struct ntg_vcell base_bg,
+        struct ntg_cell base_bg,
         sarena* arena)
 {
     if(!drawing || !arena)
@@ -2108,7 +2108,7 @@ static int tmp_draw_init(
     drawing->size = ntg_xy_new(0, 0);
 
     drawing->data = sarena_malloc(arena, 1 +
-        sizeof(struct ntg_vcell) * size.ro.x * size.ro.y);
+        sizeof(struct ntg_cell) * size.ro.x * size.ro.y);
     if(!drawing->data) return NTG_ERR_ALLOC_FAIL;
     drawing->size = size;
 
@@ -2540,7 +2540,7 @@ static int draw_optimized(ntg_widget* widget, sarena* arena)
     ntg_xy content_size = ntg_widget_get_size_cont(widget);
     ntg_xy object_size = widget->ro.drawing.ro.size;
 
-    struct ntg_vcell bg = widget->priv.base_bg;
+    struct ntg_cell bg = widget->priv.base_bg;
     ntg_insets psize = widget->ro.padding_size;
 
     struct ntg_widget_tmp_draw content_drawing;
@@ -2558,7 +2558,7 @@ static int draw_optimized(ntg_widget* widget, sarena* arena)
         if(_status != 0) return _status;
     }
 
-    struct ntg_vcell it_src_cell;
+    struct ntg_cell it_src_cell;
 
     ntg_xy offset = ntg_xy_new(psize.ro.w, psize.ro.n);
 
@@ -2592,7 +2592,7 @@ draw_unoptimized(ntg_widget* widget, sarena* arena)
     ntg_xy content_size = ntg_widget_get_size_cont(widget);
     ntg_xy object_size = widget->ro.drawing.ro.size;
 
-    struct ntg_vcell bg = widget->priv.base_bg;
+    struct ntg_cell bg = widget->priv.base_bg;
     ntg_insets bsize = widget->ro.border_size;
     ntg_insets psize = widget->ro.padding_size;
     const struct ntg_border_style* border_style = widget->ro.bdr_opts.style;
@@ -2631,7 +2631,7 @@ draw_unoptimized(ntg_widget* widget, sarena* arena)
             return _status;
     }
 
-    struct ntg_vcell it_src_cell;
+    struct ntg_cell it_src_cell;
 
     ntg_xy offset = ntg_xy_new(bsize.ro.w + psize.ro.w, bsize.ro.n + psize.ro.n);
     ntg_xy ji;

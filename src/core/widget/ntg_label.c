@@ -56,7 +56,6 @@ int ntg_label_get_opts(ntg_label* label, struct ntg_label_opts* out_opts)
         .line_mode = ntg_txt(label)->ro.opts.line_mode,
         .prim_align = ntg_txt(label)->ro.opts.prim_align,
         .sec_align = ntg_txt(label)->ro.opts.sec_align,
-        .bg_mode = ntg_txt(label)->ro.opts.bg_mode,
         .indent = ntg_txt(label)->ro.opts.indent
     };
 
@@ -76,7 +75,6 @@ int ntg_label_set_opts(ntg_label* label, const struct ntg_label_opts* opts)
         .line_mode = opts_final.line_mode,
         .prim_align = opts_final.prim_align,
         .sec_align = opts_final.sec_align,
-        .bg_mode = opts_final.bg_mode,
         .indent = opts_final.indent
     };
 

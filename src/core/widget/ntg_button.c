@@ -34,7 +34,6 @@ static void update_text_gfx(ntg_button* button)
         .line_mode = ntg_txt(button)->ro.opts.line_mode,
         .prim_align = ntg_txt(button)->ro.opts.prim_align,
         .sec_align = ntg_txt(button)->ro.opts.sec_align,
-        .bg_mode = ntg_txt(button)->ro.opts.bg_mode,
         .indent = ntg_txt(button)->ro.opts.indent
     };
 
@@ -106,7 +105,6 @@ int ntg_button_get_opts(ntg_button* button, struct ntg_button_opts* out_opts)
         .line_mode = ntg_txt(button)->ro.opts.line_mode,
         .prim_align = ntg_txt(button)->ro.opts.prim_align,
         .sec_align = ntg_txt(button)->ro.opts.sec_align,
-        .bg_mode = ntg_txt(button)->ro.opts.bg_mode,
         .indent = ntg_txt(button)->ro.opts.indent
     };
 
@@ -137,7 +135,6 @@ int ntg_button_set_opts(ntg_button* button, const struct ntg_button_opts* opts)
         .line_mode = opts_final.line_mode,
         .prim_align = opts_final.prim_align,
         .sec_align = opts_final.sec_align,
-        .bg_mode = opts_final.bg_mode,
         .indent = opts_final.indent
     };
     

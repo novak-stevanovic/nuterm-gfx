@@ -16,7 +16,7 @@
 
 struct ntg_panel_opts
 {
-    struct ntg_vcell bg;
+    struct ntg_cell bg;
 };
 
 static const struct ntg_panel_opts NTG_PANEL_OPTS_ZERO = {0};

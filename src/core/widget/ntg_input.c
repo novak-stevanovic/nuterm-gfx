@@ -8,20 +8,6 @@
 /* -------------------------------------------------------------------------- */
 /* ========================================================================== */
 
-
-// static inline struct ntg_vcell
-// determine_bg_vcell(const ntg_input* input)
-// {
-//     struct nt_gfx gfx = text_wgt->ro.opts.gfx;
-//     enum ntg_text_bg_mode bg_mode = text_wgt->ro.opts.bg_mode;
-// 
-//     /* Ignore all styles except NT_STYLE_REVERSE */
-//     if(bg_mode == NTG_TEXT_BG_FULL)
-//         return ntg_vcell_new_full_bg(gfx.fg, gfx.bg, gfx.style & NT_STYLE_REVERSE);
-//     else
-//         return ntg_vcell_new_overlay_bg(gfx.fg, gfx.style & NT_STYLE_REVERSE);
-// }
-
 static inline struct nt_gfx
 get_effective_gfx(const ntg_input* input)
 {
@@ -71,7 +57,6 @@ static void update_text_gfx(ntg_input* input)
         .line_mode = ntg_txt(input)->ro.opts.line_mode,
         .prim_align = ntg_txt(input)->ro.opts.prim_align,
         .sec_align = ntg_txt(input)->ro.opts.sec_align,
-        .bg_mode = ntg_txt(input)->ro.opts.bg_mode,
         .indent = ntg_txt(input)->ro.opts.indent
     };
 
@@ -168,7 +153,6 @@ int ntg_input_get_opts(ntg_input* input, struct ntg_input_opts* out_opts)
         .line_mode = ntg_txt(input)->ro.opts.line_mode,
         .prim_align = ntg_txt(input)->ro.opts.prim_align,
         .sec_align = ntg_txt(input)->ro.opts.sec_align,
-        .bg_mode = ntg_txt(input)->ro.opts.bg_mode,
         .indent = ntg_txt(input)->ro.opts.indent
     };
 
@@ -214,7 +198,6 @@ int ntg_input_set_opts(ntg_input* input, const struct ntg_input_opts* opts)
         .line_mode = opts_final.line_mode,
         .prim_align = opts_final.prim_align,
         .sec_align = opts_final.sec_align,
-        .bg_mode = opts_final.bg_mode,
         .indent = opts_final.indent
     };
     
@@ -525,9 +508,9 @@ void ntg_input_post_draw_fn(
 
     struct nt_gfx effective_gfx_cursor = get_effective_gfx_cursor(input);
 
-    struct ntg_vcell old_cursor_cell = ntg_widget_tmp_draw_get(out_drawing, ntg_xy_new(0, 0));
+    struct ntg_cell old_cursor_cell = ntg_widget_tmp_draw_get(out_drawing, ntg_xy_new(0, 0));
 
-    struct ntg_vcell cursor_cell = ntg_vcell_new_full(
+    struct ntg_cell cursor_cell = ntg_cell_new_full(
             old_cursor_cell.data.full.cp,
             effective_gfx_cursor);
 
@@ -568,7 +551,7 @@ bool ntg_input_active_fn(ntg_input* input, nt_key key)
         /* Backspace */
         else if(key.data.utf32.cp == 127)
         {
-            if(curr_text.len >= 0)
+            if(curr_text.len > 0)
             {
                 ntg_text_wgt_rm_text(ntg_txt(input), curr_text.len - 1, 1);
             }

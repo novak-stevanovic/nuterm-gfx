@@ -187,8 +187,8 @@ bool ntg_db_renderer_render_fn(
 /* -------------------------------------------------------------------------- */
 /* ========================================================================== */
 
-#define bbuff_set(bbuff, pos, size, vcell) \
-    if(bbuff) bbuff[size.ro.x * pos.ro.y + pos.ro.x] = vcell;
+#define bbuff_set(bbuff, pos, size, cell) \
+    if(bbuff) bbuff[size.ro.x * pos.ro.y + pos.ro.x] = cell;
 
 #define bbuff_get(bbuff, pos, size) \
     (bbuff ? bbuff[size.ro.x * pos.ro.y + pos.ro.x] : NTG_CELL_ZERO)
@@ -207,7 +207,7 @@ static int full_empty_render(
     {
         for(j = 0; j < size.ro.x; j++)
         {
-            bbuff_set(new_bbuff, ntg_xy_new(j, i), size, ntg_renderer_cell_normalize(NTG_CELL_ZERO));
+            bbuff_set(new_bbuff, ntg_xy_new(j, i), size, ntg_cell_normalize(NTG_CELL_ZERO));
         }
     }
 
@@ -223,7 +223,7 @@ static inline size_t fwd_equal_gfx_search(
         ntg_xy pos,
         size_t row_size)
 {
-    start_cell = ntg_renderer_cell_normalize(start_cell);
+    start_cell = ntg_cell_normalize(start_cell);
 
     size_t j;
     struct ntg_cell it_cell;
@@ -231,9 +231,9 @@ static inline size_t fwd_equal_gfx_search(
     for(j = pos.ro.x + 1; j < row_size; j++)
     {
         it_cell = ntg_stage_draw_get(drawing, ntg_xy_new(j, pos.ro.y));
-        it_cell = ntg_renderer_cell_normalize(it_cell);
+        it_cell = ntg_cell_normalize(it_cell);
 
-        if(ntg_cell_are_eql_render(start_cell, it_cell))
+        if(ntg_cell_are_eql(start_cell, it_cell))
             counter++;
         else
             break;
@@ -274,12 +274,12 @@ static int optimized_render(
         for(j = 0; j < size.ro.x;)
         {
             it_draw_cell = ntg_stage_draw_get(drawing, ntg_xy_new(j, i));
-            it_draw_cell = ntg_renderer_cell_normalize(it_draw_cell);
+            it_draw_cell = ntg_cell_normalize(it_draw_cell);
 
             if((i < bbuff_size.ro.y) && (j < bbuff_size.ro.x))
             {
                 it_bbuff_cell = bbuff_get(bbuff, ntg_xy_new(j, i), size);
-                if(ntg_cell_are_eql_render(it_bbuff_cell, it_draw_cell))
+                if(ntg_cell_are_eql(it_bbuff_cell, it_draw_cell))
                 {
                     bbuff_set(new_bbuff, ntg_xy_new(j, i), size, it_draw_cell);
                     j++;
@@ -292,8 +292,8 @@ static int optimized_render(
             for(k = 0; k < it_opt; k++)
             {
                 it_draw_cell = ntg_stage_draw_get(drawing, ntg_xy_new(j + k, i));
-                it_draw_cell = ntg_renderer_cell_normalize(it_draw_cell);
-                row32_buff[k] = it_draw_cell.cp;
+                it_draw_cell = ntg_cell_normalize(it_draw_cell);
+                row32_buff[k] = it_draw_cell.data.full.cp;
 
                 bbuff_set(new_bbuff, ntg_xy_new(j + k, i), size, it_draw_cell);
             }
@@ -304,11 +304,11 @@ static int optimized_render(
             if(_status)
             {
                 memset(row_buff, ' ', k);
-                nt_write_str((const char*)row_buff, k, it_draw_cell.gfx);
+                nt_write_str((const char*)row_buff, k, it_draw_cell.data.full.gfx);
             }
             else
             {
-                nt_write_str((const char*)row_buff, _uc_len, it_draw_cell.gfx);
+                nt_write_str((const char*)row_buff, _uc_len, it_draw_cell.data.full.gfx);
             }
             j += k;
         }
@@ -344,16 +344,16 @@ static int full_render(
         for(j = 0; j < size.ro.x;)
         {
             it_draw_cell = ntg_stage_draw_get(drawing, ntg_xy_new(j, i));
-            it_draw_cell = ntg_renderer_cell_normalize(it_draw_cell);
+            it_draw_cell = ntg_cell_normalize(it_draw_cell);
 
             it_opt = fwd_equal_gfx_search(drawing, it_draw_cell, ntg_xy_new(j, i), size.ro.x);
 
             for(k = 0; k < it_opt; k++)
             {
                 it_draw_cell = ntg_stage_draw_get(drawing, ntg_xy_new(j + k, i));
-                it_draw_cell = ntg_renderer_cell_normalize(it_draw_cell);
+                it_draw_cell = ntg_cell_normalize(it_draw_cell);
 
-                row32_buff[k] = it_draw_cell.cp;
+                row32_buff[k] = it_draw_cell.data.full.cp;
 
                 bbuff_set(new_bbuff, ntg_xy_new(j + k, i), size, it_draw_cell);
             }
@@ -365,11 +365,11 @@ static int full_render(
             if(_status)
             {
                 memset(row_buff, ' ', k);
-                nt_write_str((const char*)row_buff, k, it_draw_cell.gfx);
+                nt_write_str((const char*)row_buff, k, it_draw_cell.data.full.gfx);
             }
             else
             {
-                nt_write_str((const char*)row_buff, _uc_len, it_draw_cell.gfx);
+                nt_write_str((const char*)row_buff, _uc_len, it_draw_cell.data.full.gfx);
             }
             j += k;
         }

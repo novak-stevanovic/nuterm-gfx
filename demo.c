@@ -138,6 +138,11 @@ bool loop_on_event_fn(const struct nt_event* event)
             ntg_fcs_manager_request_focus(scene.ro.fm, ntg_wgt(&sb_input1));
             return true;
         }
+        if(nt_key_utf32_match(key, 'F'))
+        {
+            ntg_fcs_manager_request_focus(scene.ro.fm, NULL);
+            return true;
+        }
         if(nt_key_utf32_match(key, 'd'))
         {
             ntg_input_disable(&sb_input1);
@@ -384,10 +389,7 @@ void init_south()
 
     struct ntg_box_opts south_box_opts = {
         .orient = NTG_ORIENT_V,
-        .bg = ntg_vcell_new_full_bg(
-                NT_COLOR_ZERO,
-                nt_color_new_auto(255, 255, 255),
-                0)
+        .bg = ntg_cell_new_bg_color(nt_color_new_auto(255, 255, 255))
     };
 
     status = ntg_box_init(&south_box, &south_box_opts);
@@ -494,10 +496,7 @@ void init_south()
     // SOUTH
 
     struct ntg_box_opts south_opts = {
-        .bg = ntg_vcell_new_full_bg(
-                NT_COLOR_ZERO,
-                nt_color_new_auto(255, 255, 0),
-                0)
+        .bg = ntg_cell_new_bg_color(nt_color_new_auto(255, 255, 0))
     };
 
     status = ntg_box_init(&south, &south_opts);
@@ -517,11 +516,9 @@ void init_flt_button()
 
     struct ntg_button_opts opts = {
         .wrap = NTG_TEXT_WRAP_WORD,
-        .bg_mode = NTG_TEXT_BG_OVERLAY,
+        // TODO: was overlay
         .gfx = {
             .focused = {
-                .fg = NT_COLOR_ZERO,
-                .bg = nt_color_new_auto(0, 255, 0),
                 .style = NT_STYLE_BOLD | NT_STYLE_REVERSE
             },
             .disabled = {
@@ -603,7 +600,7 @@ void init_bs()
 {
     int status;
 
-    status = ntg_border_9x_init_rounded_overlay(&flt_rounded_border, NT_COLOR_ZERO, 0);
+    status = ntg_border_9x_init_rounded(&flt_rounded_border, NT_GFX_ZERO);
     assert(!status);
     ntg_garbage_add_obj(garbage, &flt_rounded_border);
 

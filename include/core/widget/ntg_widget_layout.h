@@ -133,25 +133,25 @@ ntg_widget_zero_arrange(const ntg_widget* widget, ntg_widget_pos_map* map);
 
 struct ntg_widget_tmp_draw
 {
-    struct ntg_vcell* data;
+    struct ntg_cell* data;
     ntg_xy size;
 };
 
-static inline struct ntg_vcell
+static inline struct ntg_cell
 ntg_widget_tmp_draw_get(const ntg_widget_tmp_draw* drawing, ntg_xy pos)
 {
-    if(!drawing) return NTG_VCELL_ZERO;
+    if(!drawing) return NTG_CELL_ZERO;
 
     if(ntg_xy_is_lt(pos, drawing->size))
         return drawing->data[drawing->size.ro.x * pos.ro.y + pos.ro.x];
     else
-        return NTG_VCELL_ZERO;
+        return NTG_CELL_ZERO;
 }
 
 static inline int
 ntg_widget_tmp_draw_set(
         ntg_widget_tmp_draw* drawing,
-        struct ntg_vcell cell,
+        struct ntg_cell cell,
         ntg_xy pos)
 {
     if(!drawing) return NTG_ERR_INV_ARG;
