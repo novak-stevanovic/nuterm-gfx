@@ -238,8 +238,7 @@ int ntg_text_wgt_insert_text(ntg_text_wgt* text_wgt, const char* text, size_t le
     status = uc_utf8_to_utf32((const uint8_t*)text, len, NULL, SIZE_MAX, 0, NULL);
     switch(status)
     {
-        case 0:
-            break;
+        case 0: break;
         case UC_ERR_INV_SIZE:
         case UC_ERR_OVERLONG:
         case UC_ERR_SURROGATE:
@@ -251,7 +250,7 @@ int ntg_text_wgt_insert_text(ntg_text_wgt* text_wgt, const char* text, size_t le
             return NTG_ERR_UNEXPECTED;
     }
 
-    ntg_charvec_ins_many(text_vec, text, len, pos);
+    status = ntg_charvec_ins_many(text_vec, text, len, pos);
     switch(status)
     {
         case 0: break;
@@ -295,9 +294,7 @@ int ntg_text_wgt_rm_text(ntg_text_wgt* text_wgt, size_t pos, size_t len_utf8)
     /* UTF8 representation with length `len_utf8` starting at `pos` is valid */
 
     status = ntg_charvec_rm_at_many_shrink(text_vec, pos, len_utf8);
-
-    if(status)
-        return NTG_ERR_UNEXPECTED;
+    if(status) return NTG_ERR_UNEXPECTED;
 
     ntg_widget_mark_dirty(ntg_wgt(text_wgt),
     NTG_WIDGET_DIRTY_PREPARE | NTG_WIDGET_DIRTY_FULL);
@@ -327,27 +324,25 @@ int ntg_text_wgt_replace_text(
 
     int status;
 
-    size_t min_replace = ntg_min2_size(rm_len_utf8, len);
+    /* Validate replacing text */
 
-    /* Validate replaced string */
+    status = uc_utf8_to_utf32((const uint8_t*) text, len, NULL, 0, 0, NULL);
+    if(status) return NTG_ERR_BAD_UTF8;
+    
+    /* Validate replaced text */
 
     status = uc_utf8_to_utf32((const uint8_t*) curr_text.data + rm_pos, rm_len_utf8, NULL, 0, 0, NULL);
     if(status) return NTG_ERR_BAD_UTF8;
 
-    /* Validate replacing string */
-
-    status = uc_utf8_to_utf32((const uint8_t*) text, len, NULL, 0, 0, NULL);
-    if(status) return NTG_ERR_BAD_UTF8;
-
-    /* If adding characters, preallocate enough space. This is done because a late
-     * allocation fail can't be repaired due to chaning charvec buffer data. */
+    /* If expanding, preallocate enough space. This is done because a late
+     * allocation fail can't be repaired due to changing charvec buffer data. */
 
     size_t diff = ntg_sub2_size(len, rm_len_utf8);
     if(diff)
     {
         if(text_vec->cap < (text_vec->size + diff))
         {
-            status = ntg_charvec_prealloc(text_vec, text_vec->cap - (text_vec->size + diff));
+            status = ntg_charvec_prealloc(text_vec, (text_vec->size + diff) - text_vec->cap);
             switch(status)
             {
                 case 0:
@@ -360,39 +355,22 @@ int ntg_text_wgt_replace_text(
         }
     }
 
-    size_t i;
-    for(i = 0; i < min_replace; i++)
+    if(rm_len_utf8 > 0)
     {
-        text_vec->data[rm_pos + i] = text[i];
+        status = ntg_charvec_rm_at_many(text_vec, rm_pos, rm_len_utf8);
+        if(status) return NTG_ERR_UNEXPECTED;
+    }
+
+    if(len)
+    {
+        status = ntg_charvec_ins_many(text_vec, text, len, rm_pos);
+        if(status) return NTG_ERR_UNEXPECTED;
     }
 
     ntg_widget_mark_dirty(ntg_wgt(text_wgt),
     NTG_WIDGET_DIRTY_PREPARE | NTG_WIDGET_DIRTY_FULL);
 
-    if(len == rm_len_utf8)
-        return 0;
-    else if(len > rm_len_utf8)
-    {
-        status = ntg_text_wgt_insert_text(text_wgt, text + min_replace, len - min_replace, rm_pos + min_replace);
-        switch(status)
-        {
-            case 0:
-                break;
-            case GENC_ERR_ALLOC_FAIL:
-                return NTG_ERR_UNEXPECTED; /* must not happen; already pre-allocated enough space */
-            default:
-                return NTG_ERR_UNEXPECTED;
-        }
-
-        return 0;
-    }
-    else /* len < rm_len_utf8 */
-    {
-        status = ntg_text_wgt_rm_text(text_wgt, rm_pos + min_replace, len - min_replace);
-        if(status) return NTG_ERR_UNEXPECTED;
-
-        return 0;
-    }
+    return 0;
 }
 
 /* ------------------------------------------------------ */

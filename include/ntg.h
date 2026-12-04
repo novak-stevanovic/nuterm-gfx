@@ -36,6 +36,11 @@
 #include "core/widget/anchor/ntg_sidefloat.h"
 #include "core/stage/ntg_stage.h"
 #include "core/task/ntg_task_runner.h"
+#include <limits.h>
+
+#if CHAR_BIT != 8
+#error "NTG requires 8-bit bytes."
+#endif
 
 /* ========================================================================== */
 /* -------------------------------------------------------------------------- */
