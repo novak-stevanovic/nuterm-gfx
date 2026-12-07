@@ -11,12 +11,79 @@
 /* -------------------------------------------------------------------------- */
 /* ========================================================================== */
 
+#define DEFAULT_SIZE 1
+
+static const char* get_next_row(
+        const char* text,
+        size_t len,
+        const char* curr_row,
+        size_t* curr_row_len)
+{
+    if(!text || !curr_row_len)
+    {
+        ntg_set_out(curr_row_len, 0);
+        return NULL;
+    }
+
+    const char* newl;
+
+    if(!curr_row)
+    {
+        newl = memchr(text, '\n', len);
+        if(newl)
+        {
+            ntg_set_out(curr_row_len, newl - text);
+            return text;
+        }
+        else
+        {
+            ntg_set_out(curr_row_len, len);
+            return text;
+        }
+    }
+    else
+    {
+        if((curr_row + (*curr_row_len)) < (text + len))
+        {
+            const char* new_row = curr_row + (*curr_row_len) + 1;
+            newl = memchr(new_row, '\n', len - (new_row - text));
+
+            if(newl)
+            {
+                ntg_set_out(curr_row_len, newl - new_row);
+                return new_row;
+            }
+            else
+            {
+                ntg_set_out(curr_row_len, len - (new_row - text));
+                return new_row;
+            }
+        }
+        else /* no more rows */
+        {
+            ntg_set_out(curr_row_len, 0);
+            return NULL;
+        }
+    }
+}
+
+static inline int
+get_next_wrap_row_char_wrap(
+        const char** text, size_t* out_len_utf8,
+        size_t for_size,
+        uint32_t** out_row_utf32, size_t* out_len_utf32);
+
+static inline int
+get_next_wrap_row_word_wrap(
+        const char** text, size_t* out_len_utf8,
+        size_t for_size,
+        uint32_t** out_row_utf32, size_t* out_len_utf32);
+
 /* ========================================================================== */
 /* FUNCTIONS */
 /* ========================================================================== */
 
-#define DEFAULT_SIZE 1
-
+/*
 static int get_wrows_nowrap(
         struct ntg_str32_view row,
         size_t for_size,
@@ -24,46 +91,47 @@ static int get_wrows_nowrap(
         sarena* arena,
         size_t* out_count);
 
-static int get_wrows_wrap(
+static int get_wrows_char_wrap(
         struct ntg_str32_view row,
         size_t for_size,
         struct ntg_str32_view** out_rows,
         sarena* arena,
         size_t* out_count);
 
-static int get_wrows_wwrap(
+static int get_wrows_word_wrap(
         struct ntg_str32_view row,
         size_t for_size,
         size_t first_row_indent,
         struct ntg_str32_view** out_rows,
         sarena* arena,
         size_t* out_count);
+*/
 
-static int measure_nowrap_fn(
-        const ntg_text_wgt* text_wgt,
-        const struct ntg_str32_view* rows,
-        size_t row_count,
+static int
+measure_no_wrap(
+        const char* text, size_t len,
+        size_t indent,
+        enum ntg_orient text_orient,
         enum ntg_orient orient,
         size_t for_size,
-        sarena* arena,
         struct ntg_widget_measure* out_measure);
 
-static int measure_wrap_fn(
-        const ntg_text_wgt* text_wgt,
-        const struct ntg_str32_view* rows,
-        size_t row_count,
+static int
+measure_char_wrap(
+        const char* text, size_t len,
+        size_t indent,
+        enum ntg_orient text_orient,
         enum ntg_orient orient,
         size_t for_size,
-        sarena* arena,
         struct ntg_widget_measure* out_measure);
 
-static int measure_wwrap_fn(
-        const ntg_text_wgt* text_wgt,
-        const struct ntg_str32_view* rows,
-        size_t row_count,
+static int
+measure_word_wrap(
+        const char* text, size_t len,
+        size_t indent,
+        enum ntg_orient text_orient,
         enum ntg_orient orient,
         size_t for_size,
-        sarena* arena,
         struct ntg_widget_measure* out_measure);
 
 static ntg_xy calculate_effective_scroll(const ntg_text_wgt* text_wgt);
@@ -168,7 +236,7 @@ int ntg_text_wgt_set_text(ntg_text_wgt* text_wgt, const char* text, size_t len)
             return NTG_ERR_UNEXPECTED;
     }
 
-    struct ntg_charvec* text_vec = &text_wgt->priv.utf8_text;
+    struct ntg_char_vec* text_vec = &text_wgt->priv.utf8_text;
     struct ntg_str_view curr_text = ntg_text_wgt_get_text(text_wgt);
 
     /* Assume it's worth comparing because if text is different the len is probably different */
@@ -181,7 +249,7 @@ int ntg_text_wgt_set_text(ntg_text_wgt* text_wgt, const char* text, size_t len)
     size_t req_cap = len + 1; /* include \0 */
     if(req_cap > text_vec->cap)
     {
-        status = ntg_charvec_prealloc(text_vec, req_cap - text_vec->cap);
+        status = ntg_char_vec_prealloc(text_vec, req_cap - text_vec->cap);
         switch(status)
         {
             case 0: break;
@@ -193,16 +261,16 @@ int ntg_text_wgt_set_text(ntg_text_wgt* text_wgt, const char* text, size_t len)
     }
 
     /* Empty but don't shrink, O(1) */
-    ntg_charvec_empty(text_vec);
+    ntg_char_vec_empty(text_vec);
 
     /* These must not fail because enough space was preallocated */
-    status = ntg_charvec_pushb_many(text_vec, text, len);
+    status = ntg_char_vec_pushb_many(text_vec, text, len);
     if(status) assert(0);
-    status = ntg_charvec_pushb(text_vec, '\0');
+    status = ntg_char_vec_pushb(text_vec, '\0');
     if(status) assert(0);
 
     /* Save space if needed */
-    ntg_charvec_shrink(text_vec);
+    ntg_char_vec_shrink(text_vec);
 
     ntg_widget_mark_dirty(ntg_wgt(text_wgt),
     NTG_WIDGET_DIRTY_PREPARE | NTG_WIDGET_DIRTY_FULL);
@@ -225,7 +293,7 @@ int ntg_text_wgt_insert_text(ntg_text_wgt* text_wgt, const char* text, size_t le
 
     if(!text || !len) return 0;
 
-    struct ntg_charvec* text_vec = &text_wgt->priv.utf8_text;
+    struct ntg_char_vec* text_vec = &text_wgt->priv.utf8_text;
     struct ntg_str_view curr_text = ntg_text_wgt_get_text(text_wgt);
 
     if(pos > curr_text.len) return NTG_ERR_INV_ARG;
@@ -250,7 +318,7 @@ int ntg_text_wgt_insert_text(ntg_text_wgt* text_wgt, const char* text, size_t le
             return NTG_ERR_UNEXPECTED;
     }
 
-    status = ntg_charvec_ins_many(text_vec, text, len, pos);
+    status = ntg_char_vec_ins_many(text_vec, text, len, pos);
     switch(status)
     {
         case 0: break;
@@ -280,7 +348,7 @@ int ntg_text_wgt_rm_text(ntg_text_wgt* text_wgt, size_t pos, size_t len_utf8)
     if(!text_wgt)
         return NTG_ERR_INV_ARG;
 
-    struct ntg_charvec* text_vec = &text_wgt->priv.utf8_text;
+    struct ntg_char_vec* text_vec = &text_wgt->priv.utf8_text;
     struct ntg_str_view curr_text = ntg_text_wgt_get_text(text_wgt);
 
     if((pos + len_utf8) > curr_text.len)
@@ -293,7 +361,7 @@ int ntg_text_wgt_rm_text(ntg_text_wgt* text_wgt, size_t pos, size_t len_utf8)
 
     /* UTF8 representation with length `len_utf8` starting at `pos` is valid */
 
-    status = ntg_charvec_rm_at_many_shrink(text_vec, pos, len_utf8);
+    status = ntg_char_vec_rm_at_many_shrink(text_vec, pos, len_utf8);
     if(status) return NTG_ERR_UNEXPECTED;
 
     ntg_widget_mark_dirty(ntg_wgt(text_wgt),
@@ -313,7 +381,7 @@ int ntg_text_wgt_replace_text(
     if(len == 0)
         text = "";
 
-    struct ntg_charvec* text_vec = &text_wgt->priv.utf8_text;
+    struct ntg_char_vec* text_vec = &text_wgt->priv.utf8_text;
     struct ntg_str_view curr_text = ntg_text_wgt_get_text(text_wgt);
 
     if((rm_pos + rm_len_utf8) > curr_text.len)
@@ -335,14 +403,14 @@ int ntg_text_wgt_replace_text(
     if(status) return NTG_ERR_BAD_UTF8;
 
     /* If expanding, preallocate enough space. This is done because a late
-     * allocation fail can't be repaired due to changing charvec buffer data. */
+     * allocation fail can't be repaired due to changing char_vec buffer data. */
 
     size_t diff = ntg_sub2_size(len, rm_len_utf8);
     if(diff)
     {
         if(text_vec->cap < (text_vec->size + diff))
         {
-            status = ntg_charvec_prealloc(text_vec, (text_vec->size + diff) - text_vec->cap);
+            status = ntg_char_vec_prealloc(text_vec, (text_vec->size + diff) - text_vec->cap);
             switch(status)
             {
                 case 0:
@@ -357,13 +425,13 @@ int ntg_text_wgt_replace_text(
 
     if(rm_len_utf8 > 0)
     {
-        status = ntg_charvec_rm_at_many(text_vec, rm_pos, rm_len_utf8);
+        status = ntg_char_vec_rm_at_many(text_vec, rm_pos, rm_len_utf8);
         if(status) return NTG_ERR_UNEXPECTED;
     }
 
     if(len)
     {
-        status = ntg_charvec_ins_many(text_vec, text, len, rm_pos);
+        status = ntg_char_vec_ins_many(text_vec, text, len, rm_pos);
         if(status) return NTG_ERR_UNEXPECTED;
     }
 
@@ -442,11 +510,7 @@ int ntg_text_wgt_deinit(ntg_text_wgt* text_wgt)
 {
     if(!text_wgt) return NTG_ERR_INV_ARG;
 
-    ntg_charvec_deinit(&text_wgt->priv.utf8_text);
-    if(text_wgt->priv.utf32_text.data)
-        free(text_wgt->priv.utf32_text.data);
-    if(text_wgt->priv.utf32_rows)
-        free(text_wgt->priv.utf32_rows);
+    ntg_char_vec_deinit(&text_wgt->priv.utf8_text);
 
     ntg_object_zero(text_wgt);
 
@@ -484,71 +548,8 @@ int ntg_text_wgt_layout_prepare_fn(
         sarena* arena)
 {
     (void)layout_dt;
+    (void)widget;
     (void)arena;
-
-    ntg_text_wgt* text_wgt = ntg_txt(widget);
-
-    struct ntg_str_view curr_text = ntg_text_wgt_get_text(text_wgt);
-    if(curr_text.len == 0)
-    {
-        free(text_wgt->priv.utf32_text.data);
-        free(text_wgt->priv.utf32_rows);
-        text_wgt->priv.utf32_text = (struct ntg_str32) {0};
-        text_wgt->priv.utf32_row_count = 0;
-        text_wgt->priv.utf32_rows = NULL;
-
-        return 0;
-    }
-
-    /* Determine UTF32 string width first, to conserve memory */
-
-    size_t width = 0;
-    int status = uc_utf8_to_utf32((uint8_t*)curr_text.data,
-            curr_text.len, NULL, 0, 0, &width);
-    if(status != 0) return NTG_ERR_UTF_CONV_FAIL;
-
-    /* UTF8 len is not 0 but this is 0? */
-    if(width == 0) return NTG_ERR_UNEXPECTED;
-
-    uint32_t* new_utf32_text = malloc(sizeof(uint32_t) * width);
-    if(!new_utf32_text) return NTG_ERR_ALLOC_FAIL;
-
-    /* Convert to UTF32 */
-
-    status = uc_utf8_to_utf32(
-            (uint8_t*)curr_text.data, curr_text.len,
-            new_utf32_text, width, 0, NULL);
-    if(status != 0)
-    {
-        free(new_utf32_text);
-        return NTG_ERR_UNEXPECTED;
-    }
-
-    struct ntg_str32 utf32_text = {
-        .data = new_utf32_text,
-        .len = width
-    };
-
-    size_t row_count = ntg_str32_count(utf32_text.data, utf32_text.len, '\n') + 1;
-    struct ntg_str32_view* new_rows = malloc(sizeof(struct ntg_str32_view) * row_count);
-    if(!new_rows)
-    {
-        free(new_utf32_text);
-        return NTG_ERR_ALLOC_FAIL;
-    }
-
-    ntg_str32_split(utf32_text.data, utf32_text.len, '\n', new_rows, row_count);
-
-    /* Free old UTF32 data */
-
-    free(text_wgt->priv.utf32_text.data);
-    free(text_wgt->priv.utf32_rows);
-
-    /* Update UTF32 data */
-
-    text_wgt->priv.utf32_text = utf32_text;
-    text_wgt->priv.utf32_rows = new_rows;
-    text_wgt->priv.utf32_row_count = row_count;
 
     return 0;
 }
@@ -563,34 +564,67 @@ int ntg_text_wgt_measure_fn(
 {
     (void)layout_dt;
     (void)relayout;
+    (void)arena;
 
     if(!_text_wgt || !out_measure)
         return NTG_ERR_INV_ARG;
 
-    *out_measure = (struct ntg_widget_measure) {0};
+    (*out_measure) = (struct ntg_widget_measure) {0};
 
     const ntg_text_wgt* text_wgt = (const ntg_text_wgt*)_text_wgt;
 
+    int status;
+
+    size_t indent = text_wgt->ro.opts.indent;
+    enum ntg_orient text_orient = text_wgt->ro.opts.orient;
     size_t for_size = ntg_widget_get_for_size_cont(_text_wgt, orient);
-    size_t row_count = text_wgt->priv.utf32_row_count;
-    const struct ntg_str32_view* rows = text_wgt->priv.utf32_rows;
-    if((row_count == 0) || !rows)
-        return 0;
+    struct ntg_str_view text = ntg_text_wgt_get_text(text_wgt);
 
     switch(text_wgt->ro.opts.wrap)
     {
         case NTG_TEXT_WRAP_NONE:
-            return measure_nowrap_fn(text_wgt, rows, row_count, orient,
-                    for_size, arena, out_measure);
+            status = measure_no_wrap(
+                text.data, text.len,
+                indent, text_orient, orient,
+                for_size,
+                out_measure);
+            break;
+
         case NTG_TEXT_WRAP_CHAR:
-            return measure_wrap_fn(text_wgt, rows, row_count, orient,
-                    for_size, arena, out_measure);
+            status = measure_char_wrap(
+                text.data, text.len,
+                indent, text_orient, orient,
+                for_size,
+                out_measure);
+            break;
+
         case NTG_TEXT_WRAP_WORD:
-            return measure_wwrap_fn(text_wgt, rows, row_count, orient,
-                    for_size, arena, out_measure);
+            status = measure_word_wrap(
+                text.data, text.len,
+                indent, text_orient, orient,
+                for_size,
+                out_measure);
+            break;
+
         default:
             return NTG_ERR_UNEXPECTED;
     }
+
+    switch(status)
+    {
+        case 0:
+            return 0;
+        default:
+            return NTG_ERR_UNEXPECTED;
+    }
+}
+
+int ntg_text_wgt_draw_fn(
+        const ntg_widget* _text_wgt,
+        struct ntg_widget_layout_dt* layout_dt,
+        ntg_widget_tmp_draw* out_drawing,
+        sarena* arena)
+{
 }
 
 int ntg_text_wgt_draw_fn(
@@ -676,11 +710,11 @@ int ntg_text_wgt_draw_fn(
                         &_it_wrows, arena, &_it_wrows_count);
                 break;
             case NTG_TEXT_WRAP_CHAR:
-                _status = get_wrows_wrap(rows[i], full_size_adj.ro.x,
+                _status = get_wrows_char_wrap(rows[i], full_size_adj.ro.x,
                         &_it_wrows, arena, &_it_wrows_count);
                 break;
             case NTG_TEXT_WRAP_WORD:
-                _status = get_wrows_wwrap(rows[i], full_size_adj.ro.x, indent,
+                _status = get_wrows_word_wrap(rows[i], full_size_adj.ro.x, indent,
                         &_it_wrows, arena, &_it_wrows_count);
                 break;
             default:
@@ -719,7 +753,7 @@ int ntg_text_wgt_draw_fn(
             {
                 if(_it_wrows[j].data[k] == ' ')
                 {
-                    if((j < (_it_wrows_count - 1)) && line_mode == NTG_TEXT_LINE_JUSTIFY)
+                    if((j < (_it_wrows_count - 1)) && (line_mode == NTG_TEXT_LINE_JUSTIFY))
                     {
                         size_t space_justified_count = (it_wrow_extra_space / it_wrow_space_count) +
                             (it_wrow_space_counter < (it_wrow_extra_space % it_wrow_space_count));
@@ -827,44 +861,57 @@ void ntg_text_wgt_unfocus_fn(ntg_widget* _text_wgt)
 /* FUNCTIONS */
 /* ========================================================================== */
 
-static int measure_nowrap_fn(
-        const ntg_text_wgt* text_wgt,
-        const struct ntg_str32_view* rows,
-        size_t row_count,
+static int
+measure_no_wrap(
+        const char* text, size_t len,
+        size_t indent,
+        enum ntg_orient text_orient,
         enum ntg_orient orient,
         size_t for_size,
-        sarena* arena,
         struct ntg_widget_measure* out_measure)
 {
     (void)for_size;
-    (void)arena;
 
-    if(!out_measure)
-        return NTG_ERR_INV_ARG;
+    (*out_measure) = NTG_WIDGET_MEASURE_ZERO;
 
-    size_t indent = text_wgt->ro.opts.indent;
-    size_t text_orient = text_wgt->ro.opts.orient;
+    if((!text) || (text && !len)) return NTG_ERR_INV_ARG;
+
+    int status;
+
+    size_t max_row_len_utf32 = 0, row_count = 0;
+
+    const char* row_utf8 = NULL;
+    size_t row_len_utf8 = 0, row_len_utf32;
+    while((row_utf8 = get_next_row(text, len, row_utf8, &row_len_utf8)))
+    {
+        row_count++;
+
+        if(row_len_utf8 == 0) continue;
+
+        status = uc_utf8_to_utf32(
+                (const uint8_t*)row_utf8,
+                row_len_utf8,
+                NULL,
+                NULL,
+                0,
+                &row_len_utf32);
+        if(status) return NTG_ERR_UTF_CONV_FAIL;
+
+        max_row_len_utf32 = ntg_max2_size(max_row_len_utf32, row_len_utf32 + indent);
+    }
 
     if(text_orient == orient)
     {
-        size_t i;
-        size_t max_row_len = 0;
-        for(i = 0; i < row_count; i++)
-        {
-            if(rows[i].len == 0) continue;
-            max_row_len = ntg_max2_size(max_row_len, rows[i].len + indent);
-        }
-
-        *out_measure = (struct ntg_widget_measure) {
-            .min_size = ntg_max2_size(max_row_len, DEFAULT_SIZE),
-            .nat_size = ntg_max2_size(max_row_len, DEFAULT_SIZE),
+        (*out_measure) = (struct ntg_widget_measure) {
+            .min_size = ntg_max2_size(max_row_len_utf32, DEFAULT_SIZE),
+            .nat_size = ntg_max2_size(max_row_len_utf32, DEFAULT_SIZE),
             .max_size = NTG_SIZE_MAX,
             .grow = 1
         };
     }
     else
     {
-        *out_measure = (struct ntg_widget_measure) {
+        (*out_measure) = (struct ntg_widget_measure) {
             .min_size = ntg_max2_size(row_count, DEFAULT_SIZE),
             .nat_size = ntg_max2_size(row_count, DEFAULT_SIZE),
             .max_size = NTG_SIZE_MAX,
@@ -875,320 +922,430 @@ static int measure_nowrap_fn(
     return 0;
 }
 
-static int measure_wrap_fn(
-        const ntg_text_wgt* text_wgt,
-        const struct ntg_str32_view* rows,
-        size_t row_count,
+static int
+measure_char_wrap(
+        const char* text, size_t len,
+        size_t indent,
+        enum ntg_orient text_orient,
         enum ntg_orient orient,
         size_t for_size,
-        sarena* arena,
         struct ntg_widget_measure* out_measure)
 {
-    if(!out_measure)
-        return NTG_ERR_INV_ARG;
+    (*out_measure) = NTG_WIDGET_MEASURE_ZERO;
 
-    size_t indent = text_wgt->ro.opts.indent;
-    size_t text_orient = text_wgt->ro.opts.orient;
-    size_t i;
+    if((!text) || (text && !len)) return NTG_ERR_INV_ARG;
+
+    int status;
 
     if(text_orient == orient)
     {
-        size_t max_row_len = 0;
-        for(i = 0; i < row_count; i++)
+        size_t max_row_len_utf32 = 0;
+
+        const char* row_utf8 = NULL;
+        size_t row_len_utf8 = 0, row_len_utf32;
+        while((row_utf8 = get_next_row(text, len, row_utf8, &row_len_utf8)))
         {
-            if(rows[i].len == 0) continue;
-            max_row_len = ntg_max2_size(max_row_len, rows[i].len + indent);
+            if(row_len_utf8 == 0) continue;
+
+            status = uc_utf8_to_utf32(
+                    (const uint8_t*)row_utf8,
+                    row_len_utf8,
+                    NULL,
+                    NULL,
+                    0,
+                    &row_len_utf32);
+            if(status) return NTG_ERR_UTF_CONV_FAIL;
+
+            max_row_len_utf32 = ntg_max2_size(max_row_len_utf32, row_len_utf32 + indent);
         }
 
-        *out_measure = (struct ntg_widget_measure) {
+        (*out_measure) = (struct ntg_widget_measure) {
             .min_size = DEFAULT_SIZE,
-            .nat_size = ntg_max2_size(max_row_len, DEFAULT_SIZE),
+            .nat_size = ntg_max2_size(max_row_len_utf32, DEFAULT_SIZE),
             .max_size = NTG_SIZE_MAX,
             .grow = 1
         };
-        return 0;
     }
-
-    size_t row_counter = 0;
-    struct ntg_str32_view* it_row_wrows;
-    size_t it_row_wrow_count;
-    for(i = 0; i < row_count; i++)
+    else
     {
-        int status = get_wrows_wrap(rows[i], for_size, &it_row_wrows,
-                arena, &it_row_wrow_count);
-        if(status != 0)
-            return status;
+        size_t wrap_row_counter = 0;
 
-        row_counter += it_row_wrow_count;
+        const char* text_it = text;
+        size_t len_it = len;
+        uint32_t* row_utf32;
+        size_t len_utf32;
+
+        while(true)
+        {
+            status = get_next_wrap_row_char_wrap(&text_it, &len_it, for_size, &row_utf32, &len_utf32);
+            switch(status)
+            {
+                case 0:
+                    break;
+                case NTG_ERR_ALLOC_FAIL:
+                    return NTG_ERR_ALLOC_FAIL;
+                default:
+                    return NTG_ERR_UNEXPECTED;;
+            }
+            if(!text_it || !len_it)
+                break;
+
+            wrap_row_counter++;
+        }
+
+        (*out_measure) = (struct ntg_widget_measure) {
+            .min_size = ntg_max2_size(wrap_row_counter, DEFAULT_SIZE),
+            .nat_size = ntg_max2_size(wrap_row_counter, DEFAULT_SIZE),
+            .max_size = NTG_SIZE_MAX,
+            .grow = 1
+        };
     }
 
-    *out_measure = (struct ntg_widget_measure) {
-        .min_size = ntg_max2_size(row_counter, DEFAULT_SIZE),
-        .nat_size = ntg_max2_size(row_counter, DEFAULT_SIZE),
-        .max_size = NTG_SIZE_MAX,
-        .grow = 1
-    };
     return 0;
 }
 
-static int measure_wwrap_fn(
-        const ntg_text_wgt* text_wgt,
-        const struct ntg_str32_view* rows,
-        size_t row_count,
+static int
+measure_word_wrap(
+        const char* text, size_t len,
+        size_t indent,
+        enum ntg_orient text_orient,
         enum ntg_orient orient,
         size_t for_size,
-        sarena* arena,
         struct ntg_widget_measure* out_measure)
 {
-    if(!out_measure)
-        return NTG_ERR_INV_ARG;
+    (*out_measure) = NTG_WIDGET_MEASURE_ZERO;
 
-    size_t indent = text_wgt->ro.opts.indent;
-    size_t text_orient = text_wgt->ro.opts.orient;
-    size_t i, j;
-    struct ntg_str32_view* it_words;
-    size_t it_word_count;
+    if((!text) || (text && !len)) return NTG_ERR_INV_ARG;
+
+    int status;
 
     if(text_orient == orient)
     {
-        size_t max_row_len = 0;
-        size_t max_word_len = 0;
-        size_t j_word_adj_indent;
-        for(i = 0; i < row_count; i++)
+        size_t utf8_unit_len;
+        size_t row_offset = 0;
+        uint32_t cp_utf32;
+
+        size_t curr_word_len_utf32, curr_row_len_utf32;
+        size_t max_word_len_utf32 = 0, max_row_len_utf32 = 0;
+        bool row_first_word;
+
+        const char* row_utf8 = NULL;
+        size_t row_len_utf8 = 0;
+        while((row_utf8 = get_next_row(text, len, row_utf8, &row_len_utf8)))
         {
-            if(rows[i].len == 0) continue;
+            if(row_len_utf8 == 0) continue;
 
-            max_row_len = ntg_max2_size(max_row_len, rows[i].len + indent);
-            it_word_count = ntg_str32_count(rows[i].data, rows[i].len, ' ') + 1;
-            it_words = sarena_malloc(arena,
-                    sizeof(struct ntg_str32_view) * it_word_count);
-            if(!it_words)
-                return NTG_ERR_ALLOC_FAIL;
+            row_offset = 0;
 
-            ntg_str32_split(rows[i].data, rows[i].len, ' ', it_words, it_word_count);
-            for(j = 0; j < it_word_count; j++)
+            curr_word_len_utf32 = 0;
+            curr_row_len_utf32 = 0;
+            row_first_word = true;
+
+            while(true)
             {
-                j_word_adj_indent = (j == 0) ? indent : 0;
-                max_word_len = ntg_max2_size(max_word_len,
-                        it_words[j].len + j_word_adj_indent);
+                if(row_offset >= row_len_utf8)
+                    break;
+
+                utf8_unit_len = uc_utf8_unit_len(row_utf8[row_offset]);
+                /* Bad UTF-8 */
+                if((utf8_unit_len == SIZE_MAX) || (row_offset + utf8_unit_len > row_len_utf8))
+                    return NTG_ERR_UTF_CONV_FAIL;
+
+                status = uc_utf8_to_utf32_single(
+                        (const uint8_t*)row_utf8 + row_offset,
+                        utf8_unit_len,
+                        0,
+                        &cp_utf32);
+                if(status) /* Bad UTF-8 */
+                    return NTG_ERR_UTF_CONV_FAIL;
+
+                if(cp_utf32 == ' ')
+                {
+                    max_word_len_utf32 = ntg_max2_size(
+                            max_word_len_utf32,
+                            curr_word_len_utf32 + (row_first_word ? indent : 0));
+
+                    curr_word_len_utf32 = 0;
+
+                    row_first_word = false;
+                }
+                else
+                {
+                    curr_word_len_utf32++;
+                }
+
+                curr_row_len_utf32++;
+
+                row_offset += utf8_unit_len;
             }
+
+            /* Check last word */
+            max_word_len_utf32 = ntg_max2_size(
+                    max_word_len_utf32,
+                    curr_word_len_utf32 + (row_first_word ? indent : 0));
+            curr_word_len_utf32 = 0;
+
+            max_row_len_utf32 = ntg_max2_size(max_row_len_utf32, curr_row_len_utf32 + indent);
         }
 
-        *out_measure = (struct ntg_widget_measure) {
-            .min_size = ntg_max2_size(max_word_len, DEFAULT_SIZE),
-            .nat_size = ntg_max2_size(max_row_len, DEFAULT_SIZE),
+        (*out_measure) = (struct ntg_widget_measure) {
+            .min_size = ntg_max2_size(max_word_len_utf32, DEFAULT_SIZE),
+            .nat_size = ntg_max2_size(max_row_len_utf32, DEFAULT_SIZE),
             .max_size = NTG_SIZE_MAX,
             .grow = 1
         };
-        return 0;
     }
-
-    size_t row_counter = 0;
-    struct ntg_str32_view* it_row_wrows;
-    size_t it_row_wrow_count;
-    for(i = 0; i < row_count; i++)
+    else
     {
-        int status = get_wrows_wwrap(
-                rows[i], for_size,
-                indent, &it_row_wrows,
-                arena, &it_row_wrow_count);
-        if(status != 0)
-            return status;
+        size_t wrap_row_counter = 0;
 
-        row_counter += it_row_wrow_count;
-    }
+        const char* text_it = text;
+        size_t len_it = len;
+        uint32_t* row_utf32;
+        size_t len_utf32;
 
-    *out_measure = (struct ntg_widget_measure) {
-        .min_size = ntg_max2_size(row_counter, DEFAULT_SIZE),
-        .nat_size = ntg_max2_size(row_counter, DEFAULT_SIZE),
-        .max_size = NTG_SIZE_MAX,
-        .grow = 1
-    };
-    return 0;
-}
+        while(true)
+        {
+            status = get_next_wrap_row_word_wrap(&text_it, &len_it, for_size, &row_utf32, &len_utf32);
+            switch(status)
+            {
+                case 0:
+                    break;
+                case NTG_ERR_ALLOC_FAIL:
+                    return NTG_ERR_ALLOC_FAIL;
+                default:
+                    return NTG_ERR_UNEXPECTED;;
+            }
+            if(!text_it || !len_it)
+                break;
 
-static int get_wrows_nowrap(
-        const struct ntg_str32_view row,
-        size_t for_size,
-        struct ntg_str32_view** out_wrows,
-        sarena* arena,
-        size_t* out_count)
-{
-    if(!out_wrows || !out_count)
-        return NTG_ERR_INV_ARG;
+            wrap_row_counter++;
+        }
 
-    *out_wrows = NULL;
-    *out_count = 0;
-    if(for_size == 0)
-        return 0;
-
-    struct ntg_str32_view* wrows = sarena_malloc(
-            arena, sizeof(struct ntg_str32_view));
-    if(!wrows)
-        return NTG_ERR_ALLOC_FAIL;
-
-    wrows[0] = (struct ntg_str32_view) {
-        .data = row.data,
-        .len = ((row.len == 0) || !row.data) ? 0 : ntg_min2_size(for_size, row.len)
-    };
-
-    *out_wrows = wrows;
-    *out_count = 1;
-    return 0;
-}
-
-static int get_wrows_wrap(
-        const struct ntg_str32_view row,
-        size_t for_size,
-        struct ntg_str32_view** out_wrows,
-        sarena* arena,
-        size_t* out_count)
-{
-    if(!out_wrows || !out_count)
-        return NTG_ERR_INV_ARG;
-
-    *out_wrows = NULL;
-    *out_count = 0;
-    if(for_size == 0)
-        return 0;
-
-    if((row.len == 0) || !row.data)
-        return get_wrows_nowrap(row, for_size, out_wrows, arena, out_count);
-
-    size_t wrow_count = (row.len + for_size - 1) / for_size;
-    struct ntg_str32_view* wrows = sarena_malloc(
-            arena, wrow_count * sizeof(struct ntg_str32_view));
-    if(!wrows)
-        return NTG_ERR_ALLOC_FAIL;
-
-    size_t i;
-    size_t it_start = 0, it_end;
-    for(i = 0; i < wrow_count; i++)
-    {
-        it_end = it_start + ntg_min2_size(for_size, row.len - it_start);
-        wrows[i] = (struct ntg_str32_view) {
-            .data = &(row.data[it_start]),
-            .len = it_end - it_start
+        (*out_measure) = (struct ntg_widget_measure) {
+            .min_size = ntg_max2_size(wrap_row_counter, DEFAULT_SIZE),
+            .nat_size = ntg_max2_size(wrap_row_counter, DEFAULT_SIZE),
+            .max_size = NTG_SIZE_MAX,
+            .grow = 1
         };
-        it_start = it_end;
     }
 
-    *out_wrows = wrows;
-    *out_count = wrow_count;
     return 0;
 }
 
-static int get_wrows_wwrap(
-        const struct ntg_str32_view row,
+// static int get_wrows_nowrap(
+//         const struct ntg_str32_view row,
+//         size_t for_size,
+//         struct ntg_str32_view** out_wrows,
+//         sarena* arena,
+//         size_t* out_count)
+// {
+//     if(!out_wrows || !out_count)
+//         return NTG_ERR_INV_ARG;
+// 
+//     *out_wrows = NULL;
+//     *out_count = 0;
+//     if(for_size == 0)
+//         return 0;
+// 
+//     struct ntg_str32_view* wrows = sarena_malloc(
+//             arena, sizeof(struct ntg_str32_view));
+//     if(!wrows)
+//         return NTG_ERR_ALLOC_FAIL;
+// 
+//     wrows[0] = (struct ntg_str32_view) {
+//         .data = row.data,
+//         .len = ((row.len == 0) || !row.data) ? 0 : ntg_min2_size(for_size, row.len)
+//     };
+// 
+//     *out_wrows = wrows;
+//     *out_count = 1;
+//     return 0;
+// }
+
+static inline int
+get_next_wrap_row_char_wrap(
+        const char** text, size_t* out_len_utf8,
         size_t for_size,
-        size_t first_row_indent,
-        struct ntg_str32_view** out_wrows,
-        sarena* arena,
-        size_t* out_count)
+        uint32_t** out_row_utf32, size_t* out_len_utf32)
 {
-    if(!out_wrows || !out_count)
-        return NTG_ERR_INV_ARG;
-
-    *out_wrows = NULL;
-    *out_count = 0;
-    if(for_size == 0)
-        return 0;
-
-    if((row.len == 0) || !row.data)
-        return get_wrows_nowrap(row, for_size, out_wrows, arena, out_count);
-
-    size_t word_count = ntg_str32_count(row.data, row.len, ' ') + 1;
-    struct ntg_str32_view* words = sarena_malloc(
-            arena, word_count * sizeof(struct ntg_str32_view));
-    if(!words)
-        return NTG_ERR_ALLOC_FAIL;
-    ntg_str32_split(row.data, row.len, ' ', words, word_count);
-
-    struct ntg_str32_view* wrows = sarena_malloc(
-            arena, word_count * sizeof(struct ntg_str32_view));
-    if(!wrows)
-        return NTG_ERR_ALLOC_FAIL;
-
-    struct ntg_str32_view it_word;
-    size_t it_row_len = first_row_indent;
-    size_t it_row_word_count = 0;
-    size_t wrow_counter = 0;
-    struct ntg_str32_view it_row_start_word = words[0];
-    struct ntg_str32_view it_row_end_word;
-    size_t effective_space;
-    size_t i;
-    for(i = 0; i < word_count; i++)
-    {
-        effective_space = (it_row_word_count == 0) ? 0 : 1;
-        it_word = words[i];
-
-        if((it_row_len + it_word.len + effective_space) <= for_size)
-        {
-            it_row_len += effective_space + it_word.len;
-            it_row_word_count++;
-
-            if(i == (word_count - 1))
-            {
-                it_row_end_word = words[i];
-                wrows[wrow_counter] = (struct ntg_str32_view) {
-                    .data = it_row_start_word.data,
-                    .len = &(it_row_end_word.data[it_row_end_word.len]) -
-                        &(it_row_start_word.data[0])
-                };
-                wrow_counter++;
-            }
-        }
-        else
-        {
-            if(it_row_word_count > 0)
-            {
-                it_row_end_word = words[i - 1];
-                wrows[wrow_counter] = (struct ntg_str32_view) {
-                    .data = it_row_start_word.data,
-                    .len = &(it_row_end_word.data[it_row_end_word.len]) -
-                        &(it_row_start_word.data[0])
-                };
-                it_row_start_word = words[i];
-                wrow_counter++;
-            }
-
-            if(it_word.len < for_size)
-            {
-                it_row_len = it_word.len;
-                it_row_word_count = 1;
-                if(i == (word_count - 1))
-                {
-                    it_row_end_word = words[i];
-                    wrows[wrow_counter] = (struct ntg_str32_view) {
-                        .data = it_row_start_word.data,
-                        .len = &(it_row_end_word.data[it_row_end_word.len]) -
-                            &(it_row_start_word.data[0])
-                    };
-                    wrow_counter++;
-                }
-            }
-            else
-            {
-                it_row_end_word = words[i];
-                wrows[wrow_counter] = (struct ntg_str32_view) {
-                    .data = it_row_start_word.data,
-                    .len = &(it_row_end_word.data[for_size]) -
-                        &(it_row_start_word.data[0])
-                };
-
-                if(i < (word_count - 1))
-                    it_row_start_word = words[i + 1];
-                wrow_counter++;
-                it_row_len = 0;
-                it_row_word_count = 0;
-            }
-        }
-    }
-
-    *out_wrows = wrows;
-    *out_count = wrow_counter;
-    return 0;
 }
+
+static inline int
+get_next_wrap_row_word_wrap(
+        const char** text, size_t* out_len_utf8,
+        size_t for_size,
+        uint32_t** out_row_utf32, size_t* out_len_utf32)
+{
+}
+
+// 
+// static int get_wrows_char_wrap(
+//         const struct ntg_str32_view row,
+//         size_t for_size,
+//         struct ntg_str32_view** out_wrows,
+//         sarena* arena,
+//         size_t* out_count)
+// {
+//     if(!out_wrows || !out_count)
+//         return NTG_ERR_INV_ARG;
+// 
+//     *out_wrows = NULL;
+//     *out_count = 0;
+//     if(for_size == 0)
+//         return 0;
+// 
+//     if((row.len == 0) || !row.data)
+//         return get_wrows_nowrap(row, for_size, out_wrows, arena, out_count);
+// 
+//     size_t wrow_count = (row.len + for_size - 1) / for_size;
+//     struct ntg_str32_view* wrows = sarena_malloc(
+//             arena, wrow_count * sizeof(struct ntg_str32_view));
+//     if(!wrows)
+//         return NTG_ERR_ALLOC_FAIL;
+// 
+//     size_t i;
+//     size_t it_start = 0, it_end;
+//     for(i = 0; i < wrow_count; i++)
+//     {
+//         it_end = it_start + ntg_min2_size(for_size, row.len - it_start);
+//         wrows[i] = (struct ntg_str32_view) {
+//             .data = &(row.data[it_start]),
+//             .len = it_end - it_start
+//         };
+//         it_start = it_end;
+//     }
+// 
+//     *out_wrows = wrows;
+//     *out_count = wrow_count;
+//     return 0;
+// }
+// 
+// static int get_wrows_word_wrap(
+//         const struct ntg_str32_view row,
+//         size_t for_size,
+//         size_t first_row_indent,
+//         struct ntg_str32_view** out_wrows,
+//         sarena* arena,
+//         size_t* out_count)
+// {
+//     if(!out_wrows || !out_count)
+//         return NTG_ERR_INV_ARG;
+// 
+//     *out_wrows = NULL;
+//     *out_count = 0;
+//     if(for_size == 0)
+//         return 0;
+// 
+//     if((row.len == 0) || !row.data)
+//         return get_wrows_nowrap(row, for_size, out_wrows, arena, out_count);
+// 
+//     size_t word_count = ntg_str32_count(row.data, row.len, ' ') + 1;
+//     struct ntg_str32_view* words = sarena_malloc(arena,
+//             word_count * sizeof(struct ntg_str32_view));
+//     if(!words)
+//         return NTG_ERR_ALLOC_FAIL;
+//     ntg_str32_split(row.data, row.len, ' ', words, word_count);
+// 
+//     struct ntg_str32_view* wrows = sarena_malloc(arena,
+//             word_count * sizeof(struct ntg_str32_view));
+//     if(!wrows)
+//         return NTG_ERR_ALLOC_FAIL;
+// 
+//     struct ntg_str32_view it_word;
+//     size_t it_row_len = first_row_indent;
+//     size_t it_row_word_count = 0;
+//     size_t wrow_counter = 0;
+//     struct ntg_str32_view it_row_start_word = words[0];
+//     struct ntg_str32_view it_row_end_word;
+//     size_t effective_space;
+//     bool last_word;
+//     size_t i;
+//     for(i = 0; i < word_count; i++)
+//     {
+//         effective_space = (it_row_word_count == 0) ? 0 : 1;
+//         last_word = i == (word_count - 1);
+//         it_word = words[i];
+// 
+//         /* Enough space for new word in row */
+//         if((it_row_len + it_word.len + effective_space + !last_word) <= for_size)
+//         {
+//             it_row_len += effective_space + it_word.len;
+//             it_row_word_count++;
+// 
+//             /* If last word, finish up */
+//             if(last_word)
+//             {
+//                 it_row_end_word = words[i];
+//                 wrows[wrow_counter] = (struct ntg_str32_view) {
+//                     .data = it_row_start_word.data,
+//                     .len = &(it_row_end_word.data[it_row_end_word.len]) -
+//                         &(it_row_start_word.data[0])
+//                 };
+//                 wrow_counter++;
+// 
+//                 /* This is the last iteration anyway */
+//                 // break;
+//             }
+//         }
+//         else /* Not enough space for current word */
+//         {
+//             /* If we have words in current wrow, save that row. */
+//             /* Account for the last space at the EOL by adding +1 */
+//             if(it_row_word_count > 0)
+//             {
+//                 it_row_end_word = words[i - 1];
+//                 wrows[wrow_counter] = (struct ntg_str32_view) {
+//                     .data = it_row_start_word.data,
+//                     .len = &(it_row_end_word.data[it_row_end_word.len]) -
+//                         &(it_row_start_word.data[0]) + 1
+//                 };
+//                 it_row_start_word = words[i];
+//                 wrow_counter++;
+//             }
+// 
+//             /* Now we handle the word that couldn't fit in the last wrow. */
+// 
+//             /* It can fit in the new row */
+//             if(it_word.len < for_size)
+//             {
+//                 it_row_len = it_word.len;
+//                 it_row_word_count = 1;
+// 
+//                 if(last_word)
+//                 {
+//                     it_row_end_word = words[i];
+//                     wrows[wrow_counter] = (struct ntg_str32_view) {
+//                         .data = it_row_start_word.data,
+//                         .len = &(it_row_end_word.data[it_row_end_word.len]) -
+//                             &(it_row_start_word.data[0])
+//                     };
+//                     wrow_counter++;
+//                 }
+//             }
+//             /* It can't fit in the new row, just show the part of the word that we can */
+//             else
+//             {
+//                 it_row_end_word = words[i];
+//                 wrows[wrow_counter] = (struct ntg_str32_view) {
+//                     .data = it_row_start_word.data,
+//                     .len = &(it_row_end_word.data[for_size]) -
+//                         &(it_row_start_word.data[0])
+//                 };
+// 
+//                 if(i < (word_count - 1))
+//                     it_row_start_word = words[i + 1];
+//                 wrow_counter++;
+//                 it_row_len = 0;
+//                 it_row_word_count = 0;
+//             }
+//         }
+//     }
+// 
+//     *out_wrows = wrows;
+//     *out_count = wrow_counter;
+//     return 0;
+// }
 
 static ntg_xy calculate_effective_scroll(const ntg_text_wgt* text_wgt)
 {

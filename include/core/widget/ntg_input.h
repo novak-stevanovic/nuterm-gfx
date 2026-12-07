@@ -5,10 +5,9 @@
 #include "core/widget/ntg_text_wgt.h"
 
 /* TODO ROADMAP:
-1. Primitive text manipulation(no cursor: changing only at the end). viewport is always at edge.
-2. Add cursor, cursor gfx, etc. rethink default invert gfx setting
-3. Other opts: scrolloff
-4. Mouse
+1. Add cursor, cursor tracking, cursor gfx, etc. rethink default invert gfx setting
+2. Other opts: scrolloff
+3. Mouse
 */
 
 /* ========================================================================== */

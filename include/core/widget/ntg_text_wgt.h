@@ -71,12 +71,7 @@ struct ntg_text_wgt
     struct
     {
         /* Source of truth */
-        struct ntg_charvec utf8_text;
-        
-        /* Lazy layout cache, synced in layout prepare phase. */
-        struct ntg_str32 utf32_text;
-        size_t utf32_row_count;
-        struct ntg_str32_view* utf32_rows;
+        struct ntg_char_vec utf8_text;
     } priv;
 
     struct

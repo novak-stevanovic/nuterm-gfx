@@ -87,6 +87,9 @@ ntg_disable(void);
 
 /* TODO LIST
 
+// FIX: ntg_text_wgt: sec_align opt not used
+// FIX: remove trunctation when word can't fit in new row when word wrap is on. fallback to char wrap.
+
 IMPLEMENT:
 ntg_input
 ntg_list (idea: runtime checks make sure that added children are of ntg_text_wgt type | problem: memory management?)
@@ -98,7 +101,6 @@ add some old useful comments that were deleted
 add comments with explanations: When adding them next time: inside return values never explain NTG_ERR_UNEXPECTED, fix spacing from old removed comments
 ntg_log: useful logging
 allow custom allocator in projects
-justify text space at end of line?
 
 TEST:
 frame times

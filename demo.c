@@ -328,7 +328,7 @@ void init_north()
     }; 
     struct ntg_label_opts north_label_opts = {
         .wrap = NTG_TEXT_WRAP_WORD,
-        .line_mode = NTG_TEXT_LINE_ALIGN,
+        .line_mode = NTG_TEXT_LINE_JUSTIFY,
         .gfx = label_gfx,
         .indent = 2
     };
