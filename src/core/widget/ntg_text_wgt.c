@@ -13,71 +13,245 @@
 
 #define DEFAULT_SIZE 1
 
-static const char* get_next_row(
+static const char*
+get_next_row_no_wrap(
         const char* text,
         size_t len,
         const char* curr_row,
-        size_t* curr_row_len)
+        size_t curr_row_len,
+        size_t* out_len)
 {
-    if(!text || !curr_row_len)
+    if(!text || !out_len)
     {
-        ntg_set_out(curr_row_len, 0);
+        ntg_set_out(out_len, 0);
         return NULL;
     }
 
-    const char* newl;
+    const char* newline;
+    size_t len_tmp;
 
     if(!curr_row)
     {
-        newl = memchr(text, '\n', len);
-        if(newl)
-        {
-            ntg_set_out(curr_row_len, newl - text);
-            return text;
-        }
-        else
-        {
-            ntg_set_out(curr_row_len, len);
-            return text;
-        }
+        newline = memchr(text, '\n', len);
+
+        /* Calculate length */
+
+        len_tmp = (newline ? (newline - text) : len);
+        ntg_set_out(out_len, len_tmp);
+
+        return text;
     }
     else
     {
-        if((curr_row + (*curr_row_len)) < (text + len))
+        if((curr_row + curr_row_len) < (text + len))
         {
-            const char* new_row = curr_row + (*curr_row_len) + 1;
-            newl = memchr(new_row, '\n', len - (new_row - text));
+            const char* new_row = curr_row + curr_row_len + 1;
+            newline = memchr(new_row, '\n', len - (new_row - text));
 
-            if(newl)
-            {
-                ntg_set_out(curr_row_len, newl - new_row);
-                return new_row;
-            }
-            else
-            {
-                ntg_set_out(curr_row_len, len - (new_row - text));
-                return new_row;
-            }
+            /* Calculate length */
+
+            len_tmp = (newline ? (newline - new_row) : (len - (new_row - text)));
+            ntg_set_out(out_len, len_tmp);
+
+            return new_row;
         }
         else /* no more rows */
         {
-            ntg_set_out(curr_row_len, 0);
+            ntg_set_out(out_len, 0);
             return NULL;
         }
     }
 }
 
-static inline int
-get_next_wrap_row_char_wrap(
-        const char** text, size_t* out_len_utf8,
+static const char*
+get_next_row_char_wrap(
+        const char* text,
+        size_t len,
+        const char* curr_row,
+        size_t curr_row_len,
         size_t for_size,
-        uint32_t** out_row_utf32, size_t* out_len_utf32);
+        size_t* out_len,
+        bool* out_wrapped)
+{
+    if(!text || !out_len)
+    {
+        ntg_set_out(out_len, 0);
+        ntg_set_out(out_wrapped, 0);
+        return NULL;
+    }
 
-static inline int
-get_next_wrap_row_word_wrap(
-        const char** text, size_t* out_len_utf8,
+    const char* newline;
+    size_t scan_len;
+    size_t len_tmp;
+    bool wrapped_tmp;
+
+    if(!curr_row)
+    {
+        /* Find newline character */
+
+        scan_len = ntg_min2_size(for_size, len);
+        newline = memchr(text, '\n', scan_len);
+
+        /* Calculate length, wrapped */
+
+        if(newline)
+        {
+            len_tmp = (newline - text);
+            wrapped_tmp = false;
+        }
+        else
+        {
+            len_tmp = len;
+            wrapped_tmp = (scan_len < len);
+        }
+        len_tmp = ntg_min2_size(len_tmp, for_size);
+
+        /* Set out params and return */
+
+        ntg_set_out(out_len, len_tmp);
+        ntg_set_out(out_wrapped, wrapped_tmp);
+
+        return text;
+    }
+    else
+    {
+        if((curr_row + curr_row_len) < (text + len))
+        {
+            /* Find newline character */
+            /* If the current row wrapped around, there is no \n to skip */
+
+            int skip_newline = (curr_row[curr_row_len] == '\n');
+            const char* new_row = curr_row + curr_row_len + skip_newline;
+
+            scan_len = ntg_min2_size(for_size, len - (new_row - text));
+            newline = memchr(new_row, '\n', scan_len);
+
+            /* Calculate length, wrapped */
+
+            if(newline)
+            {
+                len_tmp = (newline - new_row);
+                wrapped_tmp = false;
+            }
+            else
+            {
+                len_tmp = (len - (new_row - text));
+                wrapped_tmp = (scan_len < (size_t)((text + len) - new_row));
+            }
+            len_tmp = ntg_min2_size(len_tmp, for_size);
+
+            /* Set out params and return */
+
+            ntg_set_out(out_len, len_tmp);
+            ntg_set_out(out_wrapped, wrapped_tmp);
+
+            return new_row;
+        }
+        else /* no more rows */
+        {
+            ntg_set_out(out_len, 0);
+            ntg_set_out(out_wrapped, 0);
+
+            return NULL;
+        }
+    }
+}
+
+static const char*
+get_next_row_word_wrap(
+        const char* text,
+        size_t len,
+        const char* curr_row,
+        size_t curr_row_len,
         size_t for_size,
-        uint32_t** out_row_utf32, size_t* out_len_utf32);
+        size_t* out_len,
+        bool* out_wrapped)
+{
+    assert(0);
+
+    if(!text || !out_len || !out_wrapped)
+    {
+        ntg_set_out(out_len, 0);
+        ntg_set_out(out_wrapped, 0);
+        return NULL;
+    }
+
+    const char* newline;
+    size_t scan_len;
+    size_t len_tmp;
+    bool wrapped_tmp;
+
+    if(!curr_row)
+    {
+        /* Find newline character */
+
+        scan_len = ntg_min2_size(for_size, len);
+        newline = memchr(text, '\n', scan_len);
+
+        /* Calculate length, wrapped */
+
+        if(newline)
+        {
+            len_tmp = (newline - text);
+            wrapped_tmp = false;
+        }
+        else
+        {
+            len_tmp = len;
+            wrapped_tmp = (scan_len < len);
+        }
+        len_tmp = ntg_min2_size(len_tmp, for_size);
+
+        /* Set out params and return */
+
+        ntg_set_out(out_len, len_tmp);
+        ntg_set_out(out_wrapped, wrapped_tmp);
+
+        return text;
+    }
+    else
+    {
+        if((curr_row + curr_row_len) < (text + len))
+        {
+            /* Find newline character */
+            /* If the current row wrapped around, there is no \n to skip */
+
+            int skip_newline = (curr_row[curr_row_len] == '\n');
+            const char* new_row = curr_row + curr_row_len + skip_newline;
+
+            scan_len = ntg_min2_size(for_size, len - (new_row - text));
+            newline = memchr(new_row, '\n', scan_len);
+
+            /* Calculate length, wrapped */
+
+            if(newline)
+            {
+                len_tmp = (newline - new_row);
+                wrapped_tmp = false;
+            }
+            else
+            {
+                len_tmp = (len - (new_row - text));
+                wrapped_tmp = (scan_len < (size_t)((text + len) - new_row));
+            }
+            len_tmp = ntg_min2_size(len_tmp, for_size);
+
+            /* Set out params and return */
+
+            ntg_set_out(out_len, len_tmp);
+            ntg_set_out(out_wrapped, wrapped_tmp);
+
+            return new_row;
+        }
+        else /* no more rows */
+        {
+            ntg_set_out(out_len, 0);
+            ntg_set_out(out_wrapped, 0);
+
+            return NULL;
+        }
+    }
+}
 
 /* ========================================================================== */
 /* FUNCTIONS */
@@ -881,9 +1055,11 @@ measure_no_wrap(
     size_t max_row_len_utf32 = 0, row_count = 0;
 
     const char* row_utf8 = NULL;
-    size_t row_len_utf8 = 0, row_len_utf32;
-    while((row_utf8 = get_next_row(text, len, row_utf8, &row_len_utf8)))
+    size_t row_len_utf8 = 0, _row_len_utf8, row_len_utf32;
+    while((row_utf8 = get_next_row_no_wrap(text, len, row_utf8, row_len_utf8, &_row_len_utf8)))
     {
+        row_len_utf8 = _row_len_utf8;
+
         row_count++;
 
         if(row_len_utf8 == 0) continue;
@@ -942,8 +1118,8 @@ measure_char_wrap(
         size_t max_row_len_utf32 = 0;
 
         const char* row_utf8 = NULL;
-        size_t row_len_utf8 = 0, row_len_utf32;
-        while((row_utf8 = get_next_row(text, len, row_utf8, &row_len_utf8)))
+        size_t row_len_utf8 = 0, _row_len_utf8, row_len_utf32;
+        while((row_utf8 = get_next_row_no_wrap(text, len, row_utf8, row_len_utf8, &_row_len_utf8)))
         {
             if(row_len_utf8 == 0) continue;
 
@@ -970,14 +1146,12 @@ measure_char_wrap(
     {
         size_t wrap_row_counter = 0;
 
-        const char* text_it = text;
-        size_t len_it = len;
-        uint32_t* row_utf32;
-        size_t len_utf32;
+        const char* curr_row = NULL;
+        size_t curr_row_len = 0;
 
         while(true)
         {
-            status = get_next_wrap_row_char_wrap(&text_it, &len_it, for_size, &row_utf32, &len_utf32);
+            curr_row = get_next_row_char_wrap(text, len, curr_row, curr_row_len, for_size, &curr_row_len, NULL);
             switch(status)
             {
                 case 0:
@@ -987,7 +1161,7 @@ measure_char_wrap(
                 default:
                     return NTG_ERR_UNEXPECTED;;
             }
-            if(!text_it || !len_it)
+            if(!curr_row)
                 break;
 
             wrap_row_counter++;
@@ -1030,8 +1204,8 @@ measure_word_wrap(
         bool row_first_word;
 
         const char* row_utf8 = NULL;
-        size_t row_len_utf8 = 0;
-        while((row_utf8 = get_next_row(text, len, row_utf8, &row_len_utf8)))
+        size_t row_len_utf8 = 0, _row_len_utf8;
+        while((row_utf8 = get_next_row_no_wrap(text, len, row_utf8, row_len_utf8, &_row_len_utf8)))
         {
             if(row_len_utf8 == 0) continue;
 
@@ -1099,14 +1273,12 @@ measure_word_wrap(
     {
         size_t wrap_row_counter = 0;
 
-        const char* text_it = text;
-        size_t len_it = len;
-        uint32_t* row_utf32;
-        size_t len_utf32;
+        const char* curr_row = NULL;
+        size_t curr_row_len = 0;
 
         while(true)
         {
-            status = get_next_wrap_row_word_wrap(&text_it, &len_it, for_size, &row_utf32, &len_utf32);
+            curr_row = get_next_row_word_wrap(text, len, curr_row, curr_row_len, for_size, &curr_row_len, NULL);
             switch(status)
             {
                 case 0:
@@ -1116,7 +1288,7 @@ measure_word_wrap(
                 default:
                     return NTG_ERR_UNEXPECTED;;
             }
-            if(!text_it || !len_it)
+            if(!curr_row)
                 break;
 
             wrap_row_counter++;
@@ -1162,22 +1334,6 @@ measure_word_wrap(
 //     *out_count = 1;
 //     return 0;
 // }
-
-static inline int
-get_next_wrap_row_char_wrap(
-        const char** text, size_t* out_len_utf8,
-        size_t for_size,
-        uint32_t** out_row_utf32, size_t* out_len_utf32)
-{
-}
-
-static inline int
-get_next_wrap_row_word_wrap(
-        const char** text, size_t* out_len_utf8,
-        size_t for_size,
-        uint32_t** out_row_utf32, size_t* out_len_utf32)
-{
-}
 
 // 
 // static int get_wrows_char_wrap(
