@@ -26,6 +26,14 @@ enum ntg_text_wrap
     NTG_TEXT_WRAP_NONE
 };
 
+NTG_API struct ntg_str_view
+ntg_text_wrap_next_row(
+        struct ntg_str_view text,
+        struct ntg_str_view curr_row,
+        enum ntg_text_wrap wrap,
+        size_t max_len_utf32,
+        size_t* out_len_utf32);
+
 enum ntg_text_line_mode
 {
     NTG_TEXT_LINE_ALIGN = 0,
