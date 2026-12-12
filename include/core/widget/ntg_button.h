@@ -200,10 +200,4 @@ ntg_button_focus_fn(ntg_widget* _button);
 NTG_API void
 ntg_button_unfocus_fn(ntg_widget* _button);
 
-NTG_API void
-ntg_button_post_draw_fn(
-        const ntg_text_wgt* _button,
-        ntg_widget_tmp_draw* out_drawing,
-        sarena* arena);
-
 #endif // NTG_BUTTON_H

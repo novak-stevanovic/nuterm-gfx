@@ -88,7 +88,7 @@ ntg_disable(void);
 /* TODO LIST
 
 // FIX: ntg_text_wgt: sec_align opt not used
-// FIX: remove trunctation when word can't fit in new row when word wrap is on. fallback to char wrap.
+// FIX: `full_buff` takes too much space
 
 IMPLEMENT:
 ntg_input

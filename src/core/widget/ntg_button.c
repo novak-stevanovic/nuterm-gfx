@@ -310,8 +310,7 @@ const struct ntg_button_vtable NTG_BUTTON_VTABLE = {
             .handle_mouse_fn = ntg_button_process_mouse_fn,
             .focus_fn = ntg_button_focus_fn,
             .unfocus_fn = ntg_button_unfocus_fn
-        },
-        .post_draw_fn = ntg_button_post_draw_fn
+        }
     }
 };
 
@@ -375,14 +374,4 @@ void ntg_button_unfocus_fn(ntg_widget* _button)
     ntg_text_wgt_unfocus_fn(_button);
 
     update_text_gfx(ntg_btn(_button));
-}
-
-void ntg_button_post_draw_fn(
-        const ntg_text_wgt* _button,
-        ntg_widget_tmp_draw* out_drawing,
-        sarena* arena)
-{
-    (void)_button;
-    (void)out_drawing;
-    (void)arena;
 }

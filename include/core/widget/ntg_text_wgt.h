@@ -32,7 +32,8 @@ ntg_text_wrap_next_row(
         struct ntg_str_view curr_row,
         enum ntg_text_wrap wrap,
         size_t max_len_utf32,
-        size_t* out_len_utf32);
+        size_t* out_len_utf32,
+        enum ntg_text_wrap* out_wrap);
 
 enum ntg_text_line_mode
 {
@@ -63,11 +64,6 @@ static const struct ntg_text_wgt_opts NTG_TEXT_WGT_OPTS_ZERO = {0};
 struct ntg_text_wgt_vtable
 {
     struct ntg_widget_vtable base;
-
-    void (*post_draw_fn)(
-        const ntg_text_wgt* text_wgt,
-        ntg_widget_tmp_draw* out_drawing,
-        sarena* arena);
 };
 
 /* ------------------------------------------------------ */

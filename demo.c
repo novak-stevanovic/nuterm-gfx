@@ -42,14 +42,7 @@ const char* lorem =
 "vulputate magna quis feugiat ultrices. Morbi eget libero nec sem facilisis "
 "vestibulum non et nibh. Fusce vestibulum mollis rhoncus. In hac habitasse "
 "platea dictumst. Ut in consequat ipsum. Sed tempus, risus id tincidunt "
-"volutpat, tortor lacus tempor ligula, vitae pretium ante metus ac odio.\n\n"
-
-"Integer euismod malesuada quam ut vulputate. Vivamus aliquet volutpat nunc, "
-"et pellentesque tortor laoreet in. Morbi blandit tincidunt purus non "
-"maximus. Nunc nec justo massa. Nulla ut volutpat felis. In ac luctus augue. "
-"Ut aliquet purus felis, a maximus felis volutpat nec. Maecenas condimentum "
-"dolor ut euismod tempor. In hac habitasse platea dictumst. Proin eget "
-"vestibulum diam.";
+"volutpat, tortor lacus tempor ligula, vitae pretium ante metus ac odio.";
 
 ntg_garbage* garbage;
 ntg_border_9x flt_rounded_border, def_rounded_border;
@@ -243,7 +236,7 @@ int main(int argc, char *argv[])
     int status;
     struct ntg_opts opts = {0};
     // opts.alt_screen_mode = NTG_ALT_SCREEN_DISABLE;
-    status = ntg_enable(&opts, NULL);
+    status = ntg_enable(&opts, "log.txt");
     // status = ntg_enable(&opts, NULL);
     assert(!status);
 
@@ -326,16 +319,24 @@ void init_north()
         .bg = nt_color_new_auto(143, 0, 255),
         .style = 0
     }; 
-    struct ntg_label_opts north_label_opts = {
+    struct ntg_label_opts north_opts = {
         .wrap = NTG_TEXT_WRAP_WORD,
         .line_mode = NTG_TEXT_LINE_JUSTIFY,
         .gfx = label_gfx,
-        .indent = 2
+        .indent = 5,
+        .sec_align = NTG_ALIGN_2
     };
-    status = ntg_label_init(&north, &north_label_opts);
+
+    status = ntg_label_init(&north, &north_opts);
     assert(!status);
     ntg_garbage_add_obj(garbage, &north);
     ntg_obj_set_name(&north, "north");
+
+    struct ntg_lay_conf north_lay_conf;
+    ntg_lay_conf_init(&north_lay_conf);
+    // north_lay_conf.cont_min_size.ro.y = 1251;
+    north_lay_conf.cont_grow = ntg_xy_new(100, 100);
+    ntg_widget_set_lay_conf(ntg_wgt(&north), &north_lay_conf);
 
     status = ntg_label_set_text_cstr(&north, lorem);
     assert(!status);
@@ -362,7 +363,7 @@ void init_center()
 
     struct ntg_lay_conf center_lay_conf;
     ntg_lay_conf_init(&center_lay_conf);
-    center_lay_conf.cont_min_size = ntg_xy_new(0, 15);
+    center_lay_conf.cont_min_size = ntg_xy_new(0, 1);
     ntg_widget_set_lay_conf(ntg_wgt(&center), &center_lay_conf);
     
     // CONNECT

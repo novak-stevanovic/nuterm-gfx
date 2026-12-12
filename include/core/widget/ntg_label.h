@@ -140,10 +140,4 @@ ntg_label_draw_fn(
 NTG_API void
 ntg_label_deinit_fn(ntg_object* _label);
 
-NTG_API void
-ntg_label_post_draw_fn(
-        const ntg_text_wgt* _label,
-        ntg_widget_tmp_draw* out_drawing,
-        sarena* arena);
-
 #endif // NTG_LABEL_H

@@ -217,12 +217,6 @@ ntg_input_focus_fn(ntg_widget* _input);
 NTG_API void
 ntg_input_unfocus_fn(ntg_widget* _input);
 
-NTG_API void
-ntg_input_post_draw_fn(
-        const ntg_text_wgt* _input,
-        ntg_widget_tmp_draw* out_drawing,
-        sarena* arena);
-
 /* Default implementation
  * ESC: exits active state
  * BACKSPACE: deletes last character

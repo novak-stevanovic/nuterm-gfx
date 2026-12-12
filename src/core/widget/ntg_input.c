@@ -377,7 +377,6 @@ const struct ntg_input_vtable NTG_INPUT_VTABLE = {
             .focus_fn = ntg_input_focus_fn,
             .unfocus_fn = ntg_input_unfocus_fn
         },
-        .post_draw_fn = ntg_input_post_draw_fn
     },
     .active_fn = ntg_input_active_fn
 };
@@ -411,7 +410,28 @@ int ntg_input_draw_fn(
 {
     if(ntg_xy_is_zero_any(ntg_widget_get_size_cont(_input))) return 0;
 
-    return ntg_text_wgt_draw_fn(_input, layout_dt, out_drawing, arena);
+    (void)_input;
+    (void)out_drawing;
+    (void)arena;
+
+    int status;
+
+    status = ntg_text_wgt_draw_fn(_input, layout_dt, out_drawing, arena);
+    if(status) return status;
+
+    ntg_input* input = ntg_in(_input);
+
+    struct nt_gfx effective_gfx_cursor = get_effective_gfx_cursor(input);
+
+    struct ntg_cell old_cursor_cell = ntg_widget_tmp_draw_get(out_drawing, ntg_xy_new(0, 0));
+
+    struct ntg_cell cursor_cell = ntg_cell_new_full(
+            old_cursor_cell.data.full.cp,
+            effective_gfx_cursor);
+
+    ntg_widget_tmp_draw_set(out_drawing, cursor_cell, ntg_xy_new(0, 0));
+
+    return 0;
 }
 
 void ntg_input_deinit_fn(ntg_object* _input)
@@ -492,29 +512,6 @@ void ntg_input_unfocus_fn(ntg_widget* _input)
     }
 
     update_text_gfx(ntg_in(_input));
-}
-
-/* TODO: Cursor is currently drawn always at (0, 0). Floating/overlay mode is not respected. */
-void ntg_input_post_draw_fn(
-        const ntg_text_wgt* _input,
-        ntg_widget_tmp_draw* out_drawing,
-        sarena* arena)
-{
-    (void)_input;
-    (void)out_drawing;
-    (void)arena;
-
-    ntg_input* input = ntg_in(_input);
-
-    struct nt_gfx effective_gfx_cursor = get_effective_gfx_cursor(input);
-
-    struct ntg_cell old_cursor_cell = ntg_widget_tmp_draw_get(out_drawing, ntg_xy_new(0, 0));
-
-    struct ntg_cell cursor_cell = ntg_cell_new_full(
-            old_cursor_cell.data.full.cp,
-            effective_gfx_cursor);
-
-    ntg_widget_tmp_draw_set(out_drawing, cursor_cell, ntg_xy_new(0, 0));
 }
 
 bool ntg_input_active_fn(ntg_input* input, nt_key key)

@@ -181,7 +181,6 @@ const struct ntg_label_vtable NTG_LABEL_VTABLE = {
             .base.deinit_fn = ntg_label_deinit_fn,
             .resize_cont_fn = ntg_text_wgt_cont_resize_fn,
         },
-        .post_draw_fn = ntg_label_post_draw_fn
     }
 };
 
@@ -229,14 +228,4 @@ void ntg_label_focus_fn(ntg_widget* _label)
 void ntg_label_unfocus_fn(ntg_widget* _label)
 {
     ntg_text_wgt_unfocus_fn(_label);
-}
-
-void ntg_label_post_draw_fn(
-        const ntg_text_wgt* _label,
-        ntg_widget_tmp_draw* out_drawing,
-        sarena* arena)
-{
-    (void)_label;
-    (void)out_drawing;
-    (void)arena;
 }
